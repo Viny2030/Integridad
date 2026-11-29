@@ -1,13 +1,15 @@
 import pandas as pd
 from fuentes.contratos_api import obtener_contratos
+from fuentes.normalizar import mapear_organismos
 
-CAMPOS_CLAVE = ["organismo_contratante", "monto_limpio", "cuit_proveedor", "fecha", "link_bora"]
+CAMPOS_CLAVE = ["organismo_contratante", "monto_limpio", "proveedor_adjudicado", "cuit_proveedor", "fecha", "link_bora"]
 
 def auditar_calidad(df: pd.DataFrame = None) -> pd.DataFrame:
     if df is None:
         df = obtener_contratos()
+    df = mapear_organismos(df)
     filas = []
-    for organismo, grupo in df.groupby("organismo_contratante"):
+    for organismo, grupo in df.groupby("organismo_canonico"):
         completitud = {
             campo: round(1 - grupo[campo].isna().mean(), 3) if campo in grupo.columns else 0.0
             for campo in CAMPOS_CLAVE
