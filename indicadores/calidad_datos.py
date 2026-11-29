@@ -1,0 +1,21 @@
+import pandas as pd
+from fuentes.contratos_api import obtener_contratos
+
+CAMPOS_CLAVE = ["organismo_contratante", "monto_limpio", "cuit_proveedor", "fecha", "link_bora"]
+
+def auditar_calidad(df: pd.DataFrame = None) -> pd.DataFrame:
+    if df is None:
+        df = obtener_contratos()
+    filas = []
+    for organismo, grupo in df.groupby("organismo_contratante"):
+        completitud = {
+            campo: round(1 - grupo[campo].isna().mean(), 3) if campo in grupo.columns else 0.0
+            for campo in CAMPOS_CLAVE
+        }
+        filas.append({
+            "organismo": organismo,
+            "procesos": len(grupo),
+            **{f"completitud_{c}": v for c, v in completitud.items()},
+            "indice_completitud": round(sum(completitud.values()) / len(completitud), 3),
+        })
+    return pd.DataFrame(filas).sort_values("indice_completitud")

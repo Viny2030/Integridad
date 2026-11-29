@@ -1,16 +1,24 @@
-# This is a sample Python script.
+from flask import Flask, jsonify
+from indicadores.perfiles import perfil_por_organismo, perfil_por_proveedor
+from indicadores.calidad_datos import auditar_calidad
 
-# Press Mayús+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
+app = Flask(__name__)
 
+@app.route("/")
+def home():
+    return "integridad. - Fase 0 activa"
 
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press Ctrl+F8 to toggle the breakpoint.
+@app.route("/api/perfiles/organismo")
+def api_perfil_organismo():
+    return jsonify(perfil_por_organismo().to_dict(orient="records"))
 
+@app.route("/api/perfiles/proveedor")
+def api_perfil_proveedor():
+    return jsonify(perfil_por_proveedor().to_dict(orient="records"))
 
-# Press the green button in the gutter to run the script.
-if __name__ == '__main__':
-    print_hi('PyCharm')
+@app.route("/api/calidad")
+def api_calidad():
+    return jsonify(auditar_calidad().to_dict(orient="records"))
 
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+if __name__ == "__main__":
+    app.run(debug=True, port=5012)
