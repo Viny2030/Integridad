@@ -20,5 +20,11 @@ def api_perfil_proveedor():
 def api_calidad():
     return jsonify(auditar_calidad().to_dict(orient="records"))
 
+from indicadores.red_flags import resumen_por_organismo
+
+@app.route("/api/red_flags/organismo")
+def api_red_flags_organismo():
+    return jsonify(resumen_por_organismo().to_dict(orient="records"))
+
 if __name__ == "__main__":
     app.run(debug=True, port=5012)
