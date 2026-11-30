@@ -11,9 +11,17 @@ Combina dos tipos de contenido, explicitamente separados:
     porque implican descargar BORA en vivo (lento) o inspeccionar codigo de
     otro repo (monitor.) — se documentan a mano, con fecha, para que no se
     pierdan ni queden solo en una conversacion.
+
+Nota de rendimiento: las cuatro funciones de abajo (benford, concentracion,
+calidad, red_flags) aceptan un DataFrame opcional y, si no los reciben,
+descargan contratos.csv por su cuenta. Para no pagar 4 descargas HTTP
+completas en una sola request a /api/confiabilidad, se descarga UNA vez
+aca y se pasa el mismo DataFrame a las cuatro (todas lo copian internamente
+antes de modificarlo, asi que compartir el objeto es seguro).
 """
 from datetime import date
 
+from fuentes.contratos_api import obtener_contratos
 from indicadores.benford import analizar_benford
 from indicadores.concentracion import concentracion_por_organismo
 from indicadores.calidad_datos import auditar_calidad
@@ -30,44 +38,44 @@ COLUMNAS_SCORE_PROPIO = ["pct_via_directa", "score_apertura", "score_otras_alert
 _PAR_ESPERADO = {("pct_via_directa", "score_apertura"), ("score_apertura", "pct_via_directa")}
 
 
-def _resumen_benford() -> dict:
-    df = analizar_benford()
-    if df.empty:
+def _resumen_benford(df) -> dict:
+    r = analizar_benford(df)
+    if r.empty:
         return {"organismos_evaluados": 0, "organismos_con_alerta": 0, "detalle": []}
-    alertas = df[df["alerta_benford"]]
+    alertas = r[r["alerta_benford"]]
     return {
-        "organismos_evaluados": int(len(df)),
+        "organismos_evaluados": int(len(r)),
         "organismos_con_alerta": int(len(alertas)),
         "detalle": alertas[["organismo_canonico", "procesos_analizados", "chi_cuadrado"]].to_dict(orient="records"),
     }
 
 
-def _resumen_concentracion() -> dict:
-    df = concentracion_por_organismo()
-    if df.empty:
+def _resumen_concentracion(df) -> dict:
+    r = concentracion_por_organismo(df)
+    if r.empty:
         return {"organismos_evaluados": 0, "organismos_con_alerta": 0, "detalle": []}
-    alertas = df[df["alerta_concentracion"]]
+    alertas = r[r["alerta_concentracion"]]
     cols = ["organismo_canonico", "hhi", "cuit_proveedor_principal", "pct_proveedor_principal",
             "proveedores_con_monto_valido"]
     return {
-        "organismos_evaluados": int(len(df)),
+        "organismos_evaluados": int(len(r)),
         "organismos_con_alerta": int(len(alertas)),
         "detalle": alertas[cols].to_dict(orient="records"),
     }
 
 
-def _resumen_calidad() -> dict:
-    df = auditar_calidad()
-    if df.empty:
+def _resumen_calidad(df) -> dict:
+    r = auditar_calidad(df)
+    if r.empty:
         return {"organismos_evaluados": 0, "indice_completitud_promedio": None, "peor_organismo": None}
     return {
-        "organismos_evaluados": int(len(df)),
-        "indice_completitud_promedio": round(float(df["indice_completitud"].mean()), 3),
-        "peor_organismo": df.iloc[0][["organismo", "indice_completitud"]].to_dict(),
+        "organismos_evaluados": int(len(r)),
+        "indice_completitud_promedio": round(float(r["indice_completitud"].mean()), 3),
+        "peor_organismo": r.iloc[0][["organismo", "indice_completitud"]].to_dict(),
     }
 
 
-def _resumen_colinealidad_propia() -> dict:
+def _resumen_colinealidad_propia(df) -> dict:
     """Aplica el mismo chequeo que encontro el problema en monitor., mirando
     hacia adentro: ¿el propio score_integridad_compuesto de integridad.
     esconde una colinealidad no revelada entre sus componentes?
@@ -79,17 +87,16 @@ def _resumen_colinealidad_propia() -> dict:
     "inesperada" en el detector de pares aunque la formula sea transparente,
     porque el problema no esta en la formula sino en que uno de sus insumos
     casi no varia en los datos actuales."""
-    df = resumen_por_organismo()
-    pares = detectar_colinealidad(df, COLUMNAS_SCORE_PROPIO, umbral=0.9)
+    resumen = resumen_por_organismo(df)
+    pares = detectar_colinealidad(resumen, COLUMNAS_SCORE_PROPIO, umbral=0.9)
     pares_dict = pares.to_dict(orient="records")
     inesperados = [p for p in pares_dict if (p["dimension_a"], p["dimension_b"]) not in _PAR_ESPERADO]
 
-    # Diagnostico automatico: ¿algun componente de base tiene varianza tan baja
-    # que explica por si solo cualquier colinealidad inesperada del compuesto?
     componentes_base = ["score_apertura", "score_otras_alertas"]
     varianza_baja = [
-        {"componente": c, "desvio_estandar": round(float(df[c].std()), 2), "valor_mas_frecuente": float(df[c].mode().iloc[0])}
-        for c in componentes_base if df[c].std() < 10  # umbral arbitrario: <10 puntos de desvio sobre escala 0-100
+        {"componente": c, "desvio_estandar": round(float(resumen[c].std()), 2),
+         "valor_mas_frecuente": float(resumen[c].mode().iloc[0])}
+        for c in componentes_base if resumen[c].std() < 10  # umbral arbitrario: <10 puntos sobre escala 0-100
     ]
 
     nota = None
@@ -112,6 +119,7 @@ def _resumen_colinealidad_propia() -> dict:
         "ok": len(inesperados) == 0,
         "nota": nota,
     }
+
 
 # Hallazgos de investigaciones puntuales: no se recalculan en cada request.
 HALLAZGOS_AUDITORIA_CRUZADA_BORA = {
@@ -164,13 +172,14 @@ HALLAZGOS_META_AUDITORIA_MONITOR = {
 
 
 def ficha_confiabilidad() -> dict:
+    df = obtener_contratos()  # una sola descarga, compartida por las 4 metricas en vivo
     return {
         "generado": date.today().isoformat(),
         "metricas_recalculadas_en_vivo": {
-            "benford": _resumen_benford(),
-            "concentracion_gasto": _resumen_concentracion(),
-            "calidad_datos": _resumen_calidad(),
-            "colinealidad_score_propio": _resumen_colinealidad_propia(),
+            "benford": _resumen_benford(df),
+            "concentracion_gasto": _resumen_concentracion(df),
+            "calidad_datos": _resumen_calidad(df),
+            "colinealidad_score_propio": _resumen_colinealidad_propia(df),
         },
         "hallazgos_de_investigacion_puntual": {
             "auditoria_cruzada_bora": HALLAZGOS_AUDITORIA_CRUZADA_BORA,
