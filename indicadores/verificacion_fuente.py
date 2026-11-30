@@ -1,13 +1,16 @@
 import re
 import unicodedata
-import random
 import requests
 import pandas as pd
 
 from fuentes.contratos_api import obtener_contratos, limpiar_monto, _HEADERS
 
 _RE_MONTOS = re.compile(r"\$\s*[\d][\d.,]*")
-_RE_CUIT = re.compile(r"\d{2}-\d{7,8}-\d")
+_RE_CUIT = re.compile(r"(?<!\d)\d{2}-?\d{8}-?\d(?!\d)")
+
+
+def _norm_cuit(c: str) -> str:
+    return re.sub(r"\D", "", str(c))
 
 
 def _sin_acentos(s: str) -> str:
@@ -64,12 +67,14 @@ def _verificar_fila(fila: pd.Series, timeout: int = 15) -> dict:
         isinstance(proveedor, str) and _normalizar(proveedor) in texto_norm
     )
 
-    # cuit: si contratos. dice tener CUIT, debe aparecer tal cual en el texto;
-    # si contratos. dice "sin CUIT", confirma que de verdad no hay ningun CUIT en el aviso
+    # cuit: BORA no es uniforme — a veces lo escribe con guiones (30-71434715-9)
+    # y a veces como 11 digitos seguidos (30714347159). Se normalizan ambos
+    # lados a solo-digitos antes de comparar, para no marcar como "no coincide"
+    # un CUIT que en realidad es identico pero viene en otro formato.
     cuit = fila.get("cuit_proveedor")
-    cuits_en_texto = _RE_CUIT.findall(texto)
+    cuits_en_texto = [_norm_cuit(c) for c in _RE_CUIT.findall(texto)]
     if isinstance(cuit, str) and cuit.strip():
-        resultado["cuit_coincide"] = cuit.strip() in cuits_en_texto
+        resultado["cuit_coincide"] = _norm_cuit(cuit) in cuits_en_texto
     else:
         resultado["cuit_coincide"] = len(cuits_en_texto) == 0
     resultado["cuits_encontrados_en_aviso"] = cuits_en_texto
@@ -84,8 +89,6 @@ def auditar_muestra(n: int = 15, seed: int = None) -> pd.DataFrame:
     CUIT) aparece en el aviso real. Es lento (una descarga HTTP por fila)."""
     df = obtener_contratos()
     df = df.dropna(subset=["link_bora"])
-    if seed is not None:
-        random.seed(seed)
     muestra = df.sample(n=min(n, len(df)), random_state=seed)
 
     filas = [_verificar_fila(fila) for _, fila in muestra.iterrows()]

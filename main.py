@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 from fuentes.contratos_api import obtener_contratos
 from fuentes.normalizar import reporte_fusiones
@@ -8,6 +8,9 @@ from indicadores.red_flags import resumen_por_organismo
 from indicadores.validacion import detectar_colinealidad
 from indicadores.benford import analizar_benford
 from indicadores.concentracion import concentracion_por_organismo
+from indicadores.verificacion_fuente import auditar_muestra
+from indicadores.confiabilidad import ficha_confiabilidad
+from indicadores.accesibilidad import ficha_accesibilidad
 
 app = Flask(__name__)
 
@@ -53,6 +56,22 @@ def api_red_flags_benford():
 @app.route("/api/red_flags/concentracion")
 def api_red_flags_concentracion():
     return jsonify(concentracion_por_organismo().to_dict(orient="records"))
+
+@app.route("/api/auditoria/fuente")
+def api_auditoria_fuente():
+    # Lento: una descarga HTTP a BORA por cada fila de la muestra. n y seed
+    # son parametrizables por query string para no hardcodear una muestra fija.
+    n = request.args.get("n", default=15, type=int)
+    seed = request.args.get("seed", default=42, type=int)
+    return jsonify(auditar_muestra(n=n, seed=seed).to_dict(orient="records"))
+
+@app.route("/api/confiabilidad")
+def api_confiabilidad():
+    return jsonify(ficha_confiabilidad())
+
+@app.route("/api/accesibilidad")
+def api_accesibilidad():
+    return jsonify(ficha_accesibilidad())
 
 if __name__ == "__main__":
     app.run(debug=True, port=5012)
