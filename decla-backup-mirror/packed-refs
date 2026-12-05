@@ -1,0 +1,16 @@
+# pack-refs with: peeled fully-peeled sorted 
+307a8ff4cf88cea7ff44b1a91b835d048a70428c refs/heads/feat/frescura
+3a102d171bb935380ddfc4a5503d9630bbccbcc2 refs/heads/feat/funcionamiento
+47633c34ca4e47dcc8f37c259362b8da0faf57c5 refs/heads/feat/manual-en
+0a53ac8e84bb772676f3ab76c9f68f6cda728826 refs/heads/feat/red-pasos
+0513d730b754d1aeb4b5c266cbbf7498bb67672d refs/heads/fix/timeout-ficha-ddjj
+aa9b05c99588392ecb3487e6880430f2779b3b68 refs/heads/main
+ab525aa8404372eeee2aba797be4bee2bcf16140 refs/heads/mejoras-motores
+d698b13003f5343c74e6e4d72302d79465097057 refs/pull/1/head
+ead84714f544107761badfa1f88c2164002f05e6 refs/pull/2/head
+0513d730b754d1aeb4b5c266cbbf7498bb67672d refs/pull/3/head
+59cc75c6d6c667c7bd3fe1cb7f7fa6bbeb10207e refs/pull/4/head
+307a8ff4cf88cea7ff44b1a91b835d048a70428c refs/pull/5/head
+3a102d171bb935380ddfc4a5503d9630bbccbcc2 refs/pull/6/head
+0a53ac8e84bb772676f3ab76c9f68f6cda728826 refs/pull/7/head
+47633c34ca4e47dcc8f37c259362b8da0faf57c5 refs/pull/8/head
