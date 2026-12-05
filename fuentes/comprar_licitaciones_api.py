@@ -1,0 +1,78 @@
+"""
+fuentes/comprar_licitaciones_api.py
+Fuente de datos del servicio "Comprar" del ecosistema (comprar.ecosistematransparencia.com.ar,
+repo gob_bo_comprar_tgn). A diferencia de contratos. (que expone un CSV plano en
+/api/contratos.csv), este servicio expone JSON en /api/licitaciones/datos, con
+un snapshot DIARIO que agrupa varias fuentes bajo claves separadas:
+
+    {"fecha": "...", "bora_licitaciones": [...], "bora_adjudicaciones": [...],
+     "comprar": [...], "tgn": [...], "totales": {...}, ...}
+
+Verificado contra el servicio en vivo (2026-12-05): "fecha_publicacion" existe
+en bora_licitaciones y en bora_adjudicaciones, pero NO en comprar (comprar.gob.ar
+trae "fecha_apertura" en su lugar) ni en tgn. No hay ninguna columna de
+"proveedor unico" ni "rubro" ya calculada en ningun array -- quien reutilice
+esta fuente para esos indicadores tiene que calcularlos en integridad., no
+asumir que vienen resueltos.
+
+Como no hay un endpoint de historico (solo snapshots por dia via ?fecha=),
+armar una serie de varios dias implica pedir un dia a la vez y concatenar.
+"""
+import os
+
+import pandas as pd
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
+
+COMPRAR_API_URL = os.getenv("COMPRAR_API_URL", "https://comprar.ecosistematransparencia.com.ar")
+
+_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) integridad.ecosistematransparencia.com.ar"
+}
+
+
+def obtener_dias_disponibles() -> list:
+    """Dias para los que el servicio tiene snapshot guardado (mas reciente al final)."""
+    url = f"{COMPRAR_API_URL}/api/dias-disponibles"
+    resp = requests.get(url, headers=_HEADERS, timeout=20)
+    resp.raise_for_status()
+    datos = resp.json()
+    return datos.get("dias_todos", [])
+
+
+def obtener_datos_dia(fecha: str = None) -> dict:
+    """Snapshot crudo de un dia puntual (el mas reciente si fecha es None)."""
+    url = f"{COMPRAR_API_URL}/api/licitaciones/datos"
+    params = {"fecha": fecha} if fecha else {}
+    resp = requests.get(url, headers=_HEADERS, params=params, timeout=30)
+    resp.raise_for_status()
+    return resp.json()
+
+
+def _concatenar_clave(dias: list, clave: str) -> pd.DataFrame:
+    filas = []
+    for fecha in dias:
+        datos = obtener_datos_dia(fecha)
+        for fila in datos.get(clave, []) or []:
+            fila = dict(fila)
+            fila.setdefault("fecha_snapshot", datos.get("fecha", fecha))
+            filas.append(fila)
+    return pd.DataFrame(filas)
+
+
+def obtener_licitaciones_bora(dias: int = 30) -> pd.DataFrame:
+    """Concatena bora_licitaciones de los ultimos `dias` snapshots disponibles.
+    Trae fecha_publicacion, organismo, tipo_proceso, categoria, aviso_id."""
+    disponibles = obtener_dias_disponibles()[-dias:]
+    return _concatenar_clave(disponibles, "bora_licitaciones")
+
+
+def obtener_adjudicaciones_bora(dias: int = 30) -> pd.DataFrame:
+    """Concatena bora_adjudicaciones de los ultimos `dias` snapshots disponibles.
+    Trae fecha_publicacion, organismo_contratante, tipo_proceso, proveedor_adjudicado,
+    cuit_proveedor, monto_adjudicado (string, sin limpiar -- no es el mismo formato
+    que limpiar_monto() de contratos_api.py, no reusar esa funcion sin revisarla)."""
+    disponibles = obtener_dias_disponibles()[-dias:]
+    return _concatenar_clave(disponibles, "bora_adjudicaciones")

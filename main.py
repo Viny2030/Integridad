@@ -11,6 +11,7 @@ from indicadores.concentracion import concentracion_por_organismo
 from indicadores.verificacion_fuente import auditar_muestra
 from indicadores.confiabilidad import ficha_confiabilidad
 from indicadores.accesibilidad import ficha_accesibilidad
+from indicadores.llamado_publicado import tabla_llamado_publicado, resumen_llamado_publicado_por_organismo
 
 app = Flask(__name__)
 
@@ -72,6 +73,21 @@ def api_confiabilidad():
 @app.route("/api/accesibilidad")
 def api_accesibilidad():
     return jsonify(ficha_accesibilidad())
+
+@app.route("/api/red_flags/llamado_publicado")
+def api_llamado_publicado():
+    # dias/ventana_llamado_extra parametrizables: el cruce es sensible a la
+    # ventana (el llamado es siempre anterior a la adjudicacion), ver docstring
+    # de indicadores/llamado_publicado.py.
+    dias = request.args.get("dias", default=30, type=int)
+    ventana_llamado_extra = request.args.get("ventana_llamado_extra", default=60, type=int)
+    tabla = tabla_llamado_publicado(dias=dias, ventana_llamado_extra=ventana_llamado_extra)
+    return jsonify(tabla.to_dict(orient="records"))
+
+@app.route("/api/red_flags/llamado_publicado/organismo")
+def api_llamado_publicado_organismo():
+    dias = request.args.get("dias", default=30, type=int)
+    return jsonify(resumen_llamado_publicado_por_organismo(dias=dias).to_dict(orient="records"))
 
 if __name__ == "__main__":
     app.run(debug=True, port=5012)
