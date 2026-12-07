@@ -76,3 +76,27 @@ def obtener_adjudicaciones_bora(dias: int = 30) -> pd.DataFrame:
     que limpiar_monto() de contratos_api.py, no reusar esa funcion sin revisarla)."""
     disponibles = obtener_dias_disponibles()[-dias:]
     return _concatenar_clave(disponibles, "bora_adjudicaciones")
+
+
+def obtener_flujo(dias: int = 30) -> pd.DataFrame:
+    """Concatena la clave "flujo" de los ultimos `dias` snapshots disponibles:
+    el cruce ya hecho en origen entre BORA (llamado/adjudicacion), Comprar.gob.ar
+    y pagos TGN. Trae fecha, organismo_contratante, tipo_proceso_bora,
+    proveedor_adjudicado, cuit_proveedor, monto_adjudicado_bora (string), y las
+    columnas del cruce TGN: cobro_en_tgn, organismo_con_pagos_tgn,
+    beneficiario_tgn, monto_cobrado_tgn, metodo_cruce_tgn, etapa.
+
+    ADVERTENCIA verificada contra el servicio en vivo (2026-12-06), ~15 dias de
+    muestra: cuando metodo_cruce_tgn == "organismo" (el unico metodo observado
+    con match positivo), monto_cobrado_tgn NO es el monto cobrado por ESE
+    proceso -- es un total ya agregado del organismo TGN que matcheo, y
+    aparece IDENTICO repetido en todas las filas que cruzaron con el mismo
+    beneficiario_tgn ese dia, incluso cuando organismo_contratante y
+    beneficiario_tgn son organismos sin relacion aparente (ej. una Direccion
+    Regional de ARCA cruzada contra pagos de "Administracion de Parques
+    Nacionales"). No usar monto_cobrado_tgn como monto ejecutado de un
+    contrato puntual -- da una precision falsa. Lo unico confiable de esta
+    columna es el booleano "hubo o no algun pago TGN detectado para el
+    organismo en la ventana", que es lo que expone indicadores/ejecucion.py."""
+    disponibles = obtener_dias_disponibles()[-dias:]
+    return _concatenar_clave(disponibles, "flujo")

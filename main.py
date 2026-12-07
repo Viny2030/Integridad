@@ -12,6 +12,7 @@ from indicadores.verificacion_fuente import auditar_muestra
 from indicadores.confiabilidad import ficha_confiabilidad
 from indicadores.accesibilidad import ficha_accesibilidad
 from indicadores.llamado_publicado import tabla_llamado_publicado, resumen_llamado_publicado_por_organismo
+from indicadores.ejecucion import tabla_ejecucion, resumen_ejecucion_por_organismo
 
 app = Flask(__name__)
 
@@ -88,6 +89,16 @@ def api_llamado_publicado():
 def api_llamado_publicado_organismo():
     dias = request.args.get("dias", default=30, type=int)
     return jsonify(resumen_llamado_publicado_por_organismo(dias=dias).to_dict(orient="records"))
+
+@app.route("/api/ejecucion")
+def api_ejecucion():
+    dias = request.args.get("dias", default=30, type=int)
+    return jsonify(tabla_ejecucion(dias=dias).to_dict(orient="records"))
+
+@app.route("/api/ejecucion/organismo")
+def api_ejecucion_organismo():
+    dias = request.args.get("dias", default=30, type=int)
+    return jsonify(resumen_ejecucion_por_organismo(dias=dias).to_dict(orient="records"))
 
 if __name__ == "__main__":
     app.run(debug=True, port=5012)
