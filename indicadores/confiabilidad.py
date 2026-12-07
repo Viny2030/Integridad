@@ -55,11 +55,14 @@ def _resumen_concentracion(df) -> dict:
     if r.empty:
         return {"organismos_evaluados": 0, "organismos_con_alerta": 0, "detalle": []}
     alertas = r[r["alerta_concentracion"]]
-    cols = ["organismo_canonico", "hhi", "cuit_proveedor_principal", "pct_proveedor_principal",
-            "proveedores_con_monto_valido"]
+    cols = ["organismo_canonico", "hhi_min", "hhi_max", "pct_monto_sin_cuit", "dato_insuficiente",
+            "cuit_proveedor_principal", "pct_proveedor_principal", "proveedores_con_monto_valido"]
     return {
         "organismos_evaluados": int(len(r)),
         "organismos_con_alerta": int(len(alertas)),
+        "organismos_con_dato_insuficiente": int(r["dato_insuficiente"].sum()),
+        "criterio": "alerta solo si hhi_min > 2500 (concentrado aun tratando cada adjudicacion "
+                    "sin CUIT como un proveedor distinto)",
         "detalle": alertas[cols].to_dict(orient="records"),
     }
 

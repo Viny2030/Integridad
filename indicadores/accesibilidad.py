@@ -138,13 +138,55 @@ FICHA_ACCESIBILIDAD = {
 }
 
 
-def ficha_accesibilidad() -> dict:
-    pendientes = [
-        fuente for fuente, campos in FICHA_ACCESIBILIDAD.items()
-        if any(v == "completar" for v in campos.values())
-    ]
+DIAS_MINIMOS_ESTABILIDAD = 7
+
+
+def estabilidad_observada(registros: list, fuente: str, dias_minimos: int = DIAS_MINIMOS_ESTABILIDAD) -> dict:
+    """Resuelve estable_entre_requests con el registro diario de
+    tareas/registrar_esquemas.py. Con menos de `dias_minimos` dias observados
+    no se afirma nada (queda "observando"); despues: True si la firma nunca
+    cambio, False si cambio al menos una vez (con las fechas de cada cambio)."""
+    ok = sorted((r for r in registros if r.get("fuente") == fuente and r.get("ok")), key=lambda r: r["fecha"])
+    por_dia = {}
+    for r in ok:
+        por_dia[r["fecha"]] = r["firma"]  # si hubo dos corridas el mismo dia, gana la ultima
+    dias = sorted(por_dia)
+    cambios = [d for anterior, d in zip(dias, dias[1:]) if por_dia[d] != por_dia[anterior]]
+    evidencia = {
+        "dias_observados": len(dias),
+        "desde": dias[0] if dias else None,
+        "hasta": dias[-1] if dias else None,
+        "firmas_distintas": len(set(por_dia.values())),
+        "fechas_de_cambio": cambios,
+    }
+    if cambios:
+        valor = False  # un cambio ya prueba inestabilidad, sin esperar el minimo de dias
+    elif len(dias) >= dias_minimos:
+        valor = True
+    else:
+        valor = f"observando ({len(dias)} de {dias_minimos} dias)"
+    return {"valor": valor, "evidencia": evidencia}
+
+
+def _es_pendiente(v) -> bool:
+    return v == "completar" or (isinstance(v, str) and v.startswith("observando"))
+
+
+def ficha_accesibilidad(registros: list = None) -> dict:
+    if registros is None:
+        from tareas.registrar_esquemas import leer_registro
+        registros = leer_registro()
+    fichas = {}
+    for fuente, campos in FICHA_ACCESIBILIDAD.items():
+        campos = dict(campos)
+        if campos.get("estable_entre_requests") == "completar":
+            obs = estabilidad_observada(registros, fuente)
+            campos["estable_entre_requests"] = obs["valor"]
+            campos["estable_entre_requests_evidencia"] = obs["evidencia"]
+        fichas[fuente] = campos
+    pendientes = [fuente for fuente, campos in fichas.items() if any(_es_pendiente(v) for v in campos.values())]
     return {
         "niveles_posibles": NIVELES,
-        "fichas": FICHA_ACCESIBILIDAD,
+        "fichas": fichas,
         "fuentes_con_campos_pendientes": pendientes,
     }

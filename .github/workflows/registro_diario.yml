@@ -1,0 +1,53 @@
+# Corre una vez por dia y commitea en main lo que cambio en data/historico/:
+#   - esquemas_fuentes.jsonl: forma de cada fuente (estable_entre_requests en accesibilidad)
+#   - cuits_bora.csv: CUIT recuperados de avisos de BORA (concentracion)
+name: Registro diario
+
+on:
+  schedule:
+    - cron: "0 12 * * *"   # 09:00 hora argentina
+  workflow_dispatch:        # tambien se puede correr a mano desde la pestaña Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: registro-diario
+  cancel-in-progress: false
+
+jobs:
+  registrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Registrar esquemas de las fuentes
+        run: python -m tareas.registrar_esquemas
+
+      # BORA limita (429, Retry-After 600) despues de ~20 requests: pocas por dia
+      # y espaciadas. Si limita, el script corta solo y lo pendiente sigue manana.
+      - name: Recuperar CUIT desde BORA
+        run: python -m tareas.recuperar_cuits --max 15 --pausa 4
+        continue-on-error: true
+
+      - name: Commitear si hubo cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/historico
+          if git diff --cached --quiet; then
+            echo "sin cambios"
+            exit 0
+          fi
+          git commit -m "datos: registro diario $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main

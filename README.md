@@ -61,3 +61,26 @@ Conclusion: ambos indicadores siguen sin fuente confirmada en el
 ecosistema; requieren un scraper/fuente nueva, no una re-lectura de datos
 ya existentes.
 
+## Concentracion (HHI) como rango, 2026-12-07
+52% de las filas de contratos.csv no trae CUIT (55% del monto), asi que
+`/api/red_flags/concentracion` publica `hhi_min` (cada adjudicacion sin CUIT
+como un proveedor distinto) y `hhi_max` (todas como uno solo, el valor que
+se publicaba antes). La alerta se dispara solo con `hhi_min > 2500`;
+`dato_insuficiente` marca organismos con mas de la mitad del monto sin CUIT.
+Antes de calcular se usan los CUIT recuperados de BORA cuando la
+recuperacion fue inequivoca (`fuentes/cuits_bora.py`).
+
+## Registro diario (GitHub Actions)
+`.github/workflows/registro_diario.yml` corre todos los dias a las 09:00
+(hora argentina, tambien a mano desde la pestaña Actions) y commitea en
+`main` lo que cambie en `data/historico/`:
+- `esquemas_fuentes.jsonl` (`tareas/registrar_esquemas.py`): forma de
+  contratos., comprar., decla y monitor.; con 7 dias sin cambios,
+  `estable_entre_requests` de `/api/accesibilidad` pasa a True, y con un
+  cambio pasa a False.
+- `cuits_bora.csv` (`tareas/recuperar_cuits.py`): hasta 15 avisos por dia.
+  BORA limita con 429 (Retry-After 600) despues de ~20 requests seguidos;
+  ante un 429 la corrida corta y sigue al dia siguiente.
+
+Sin base de datos ni Docker: archivos de texto versionados alcanzan para
+este volumen, y el monitor no esta desplegado todavia.
