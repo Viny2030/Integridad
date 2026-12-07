@@ -18,6 +18,7 @@ from indicadores.confiabilidad import ficha_confiabilidad
 from indicadores.accesibilidad import ficha_accesibilidad
 from indicadores.llamado_publicado import tabla_llamado_publicado, resumen_llamado_publicado_por_organismo
 from indicadores.ejecucion import tabla_ejecucion, resumen_ejecucion_por_organismo
+from indicadores import onc_integridad
 
 def _sin_nan(obj):
     """NaN/inf/NaT -> None, recursivo. Los indicadores devuelven DataFrames
@@ -128,6 +129,53 @@ def api_ejecucion():
 def api_ejecucion_organismo():
     dias = request.args.get("dias", default=30, type=int)
     return jsonify(resumen_ejecucion_por_organismo(dias=dias).to_dict(orient="records"))
+
+def _registros(df: pd.DataFrame) -> list:
+    """Fechas como ISO (el proveedor JSON de Flask las escribiria en formato HTTP)."""
+    df = df.copy()
+    for c in df.select_dtypes(include="datetime").columns:
+        df[c] = df[c].dt.strftime("%Y-%m-%dT%H:%M")
+    return df.to_dict(orient="records")
+
+
+def _filtrar_ejercicio(df: pd.DataFrame) -> pd.DataFrame:
+    ejercicio = request.args.get("ejercicio")
+    return df[df["ejercicio"] == ejercicio] if ejercicio else df
+
+
+@app.route("/api/onc/metodologia")
+def api_onc_metodologia():
+    return jsonify(onc_integridad.metodologia(onc_integridad.obtener_resultado()))
+
+
+@app.route("/api/onc/procesos")
+def api_onc_procesos():
+    # 130k procesos: siempre paginado, los de menor indice primero.
+    procesos = _filtrar_ejercicio(onc_integridad.obtener_resultado()["procesos"])
+    saf = request.args.get("saf")
+    if saf:
+        procesos = procesos[procesos["nro_saf"] == saf]
+    # un indice armado con 1-2 indicadores es fragil para encabezar el ranking
+    minimo = request.args.get("minimo_indicadores", default=3, type=int)
+    procesos = procesos[procesos["indicadores_disponibles"] >= minimo]
+    limite = min(request.args.get("limit", default=200, type=int), 5000)
+    return jsonify(_registros(procesos.sort_values("indice_integridad").head(limite)))
+
+
+@app.route("/api/onc/organismos")
+def api_onc_organismos():
+    procesos = _filtrar_ejercicio(onc_integridad.obtener_resultado()["procesos"])
+    minimo = request.args.get("minimo_procesos", default=30, type=int)
+    return jsonify(_registros(onc_integridad.resumen_por_organismo(procesos, minimo_procesos=minimo)))
+
+
+@app.route("/api/onc/proveedores")
+def api_onc_proveedores():
+    prov = onc_integridad.obtener_resultado()["proveedores"]
+    limite = min(request.args.get("limit", default=100, type=int), 5000)
+    orden = prov.sort_values(["ind_mercados_distintos", "rubros_por_proceso"], ascending=[True, False])
+    return jsonify(_registros(orden.head(limite)))
+
 
 if __name__ == "__main__":
     # debug apagado por defecto: el debugger de Werkzeug permite ejecutar

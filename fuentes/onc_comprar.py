@@ -1,0 +1,130 @@
+"""
+fuentes/onc_comprar.py
+Datos abiertos de COMPR.AR publicados por la Oficina Nacional de Contrataciones
+(JGM) en datos.gob.ar, dataset "Sistema de Contrataciones Electronicas"
+(CC BY 4.0): https://datos.gob.ar/dataset/sistema-de-contrataciones-electronicas
+
+Es el equivalente argentino del "portal nacional de compras" del que parte la
+metodologia iMonitor/opentender (D2.2, GTI 2025). Medido 2026-12-07:
+  Convocatorias.csv   ~54 MB, 132.658 procesos 2016-2026
+  Adjudicaciones.csv  ~87 MB, 211.514 filas (95.426 procesos), CUIT y rubros
+                      en el 100% de las filas, union por Número Procedimiento
+Cubre bienes y servicios de la APN (la obra publica esta en CONTRAT.AR, otro
+dataset). No trae cantidad de ofertas: single bidding sigue sin fuente.
+
+Los CSV se descargan a data/raw/onc/ (ignorado por git) y se reusan
+ONC_CACHE_DIAS dias; la ONC declara actualizacion semestral.
+"""
+import os
+import time
+
+import pandas as pd
+import requests
+
+_BASE = "https://infra.datos.gob.ar/catalog/jgm/dataset/4/distribution"
+URLS = {
+    "convocatorias": f"{_BASE}/4.21/download/Convocatorias.csv",
+    "adjudicaciones": f"{_BASE}/4.22/download/Adjudicaciones.csv",
+}
+DIR_RAW = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "raw", "onc")
+ONC_CACHE_DIAS = int(os.getenv("ONC_CACHE_DIAS", "7"))
+_HEADERS = {"User-Agent": "Mozilla/5.0 integridad.ecosistematransparencia.com.ar"}
+
+COLUMNAS_CONVOCATORIAS = {
+    "Número Procedimiento": "numero_procedimiento",
+    "Nro SAF": "nro_saf",
+    "Descripcion SAF": "saf",
+    "Nro UOC": "nro_uoc",
+    "Descripcion UOC": "uoc",
+    "Tipo de Procedimiento": "tipo_procedimiento",
+    "Modalidad": "modalidad",
+    "Apartado Directa": "apartado_directa",
+    "Ejercicio": "ejercicio",
+    "Fecha de Publicación": "fecha_publicacion",
+    "Fecha de Apertura": "fecha_apertura",
+    "Alcance": "alcance",
+    "Objeto del Procedimiento": "objeto",
+    "Monto Estimado": "monto_estimado",
+    "Tipo de Operación": "tipo_operacion",
+}
+COLUMNAS_ADJUDICACIONES = {
+    "Número Procedimiento": "numero_procedimiento",
+    "Nro SAF": "nro_saf",
+    "Descripcion SAF": "saf",
+    "Nro UOC": "nro_uoc",
+    "Ejercicio": "ejercicio",
+    "Fecha de Adjudicación": "fecha_adjudicacion",
+    "Rubros": "rubros",
+    "CUIT": "cuit",
+    "Descripción Proveedor": "proveedor",
+    "Tipo": "tipo_documento",  # Original / SPR / Ampliación / Prórroga / Siguiente Orden de Mérito
+    "Monto": "monto",
+    "Moneda": "moneda",
+    "Tipo de Operación": "tipo_operacion",
+}
+_FORMATO_FECHA = "%d/%m/%Y %H:%M"
+
+_cache = {}
+
+
+def _fecha(serie: pd.Series) -> pd.Series:
+    """El dataset usa 1/1/1900 como relleno de fecha desconocida (9 filas en
+    2026-12): se trata como faltante, no como fecha real."""
+    f = pd.to_datetime(serie, format=_FORMATO_FECHA, errors="coerce")
+    return f.where(f.dt.year > 1900)
+
+
+def _numero(serie: pd.Series) -> pd.Series:
+    # punto decimal, sin separador de miles (ej. "2772000.00")
+    return pd.to_numeric(serie, errors="coerce")
+
+
+def leer_convocatorias(ruta: str) -> pd.DataFrame:
+    df = pd.read_csv(ruta, sep=";", encoding="utf-8-sig", dtype=str,
+                     usecols=list(COLUMNAS_CONVOCATORIAS)).rename(columns=COLUMNAS_CONVOCATORIAS)
+    df["fecha_publicacion"] = _fecha(df["fecha_publicacion"])
+    df["fecha_apertura"] = _fecha(df["fecha_apertura"])
+    df["monto_estimado"] = _numero(df["monto_estimado"])
+    return df
+
+
+def leer_adjudicaciones(ruta: str) -> pd.DataFrame:
+    df = pd.read_csv(ruta, sep=";", encoding="utf-8-sig", dtype=str,
+                     usecols=list(COLUMNAS_ADJUDICACIONES)).rename(columns=COLUMNAS_ADJUDICACIONES)
+    df["fecha_adjudicacion"] = _fecha(df["fecha_adjudicacion"])
+    df["monto"] = _numero(df["monto"])
+    df["cuit"] = df["cuit"].str.strip()
+    return df
+
+
+def _ruta_local(nombre: str, forzar_descarga: bool = False) -> str:
+    ruta = os.path.join(DIR_RAW, f"{nombre}.csv")
+    vigente = os.path.exists(ruta) and (time.time() - os.path.getmtime(ruta)) < ONC_CACHE_DIAS * 86400
+    if forzar_descarga or not vigente:
+        os.makedirs(DIR_RAW, exist_ok=True)
+        temporal = ruta + ".descargando"
+        with requests.get(URLS[nombre], headers=_HEADERS, timeout=120, stream=True) as resp:
+            resp.raise_for_status()
+            with open(temporal, "wb") as f:
+                for bloque in resp.iter_content(chunk_size=1 << 20):
+                    f.write(bloque)
+        os.replace(temporal, ruta)  # un corte a mitad no deja un CSV truncado como valido
+    return ruta
+
+
+def _cargar(nombre: str, lector, forzar_descarga: bool) -> pd.DataFrame:
+    """Cache en memoria del proceso, invalidado si el CSV local cambia. Devuelve
+    copia (mismo criterio que contratos_api.obtener_contratos)."""
+    ruta = _ruta_local(nombre, forzar_descarga)
+    mtime = os.path.getmtime(ruta)
+    if nombre not in _cache or _cache[nombre][0] != mtime:
+        _cache[nombre] = (mtime, lector(ruta))
+    return _cache[nombre][1].copy()
+
+
+def obtener_convocatorias(forzar_descarga: bool = False) -> pd.DataFrame:
+    return _cargar("convocatorias", leer_convocatorias, forzar_descarga)
+
+
+def obtener_adjudicaciones(forzar_descarga: bool = False) -> pd.DataFrame:
+    return _cargar("adjudicaciones", leer_adjudicaciones, forzar_descarga)

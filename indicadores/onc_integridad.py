@@ -1,0 +1,329 @@
+"""
+indicadores/onc_integridad.py
+Indicadores de integridad de iMonitor 2.0 / opentender (D2.2 "Corruption Risk
+Indicators in Public Procurement: An updated opentender.eu framework", GTI,
+29/12/2025, tabla 2) calculados sobre COMPR.AR (fuentes/onc_comprar.py).
+
+Escala de iMonitor: cada indicador vale 100 (sin señal), 50 (señal leve) o 0
+(señal de riesgo); el indice compuesto ("Average Integrity Indicator Score")
+es el promedio simple de los indicadores disponibles, 0-100, 100 = mayor
+integridad. Igual que en el resto del repo: un 0 es una bandera para mirar a
+mano, no una prueba de corrupcion.
+
+Calculados (numeracion de la tabla 2):
+  3 tipo de procedimiento   -- tipo + apartado de contratacion directa
+  4 plazo de publicacion    -- dias habiles publicacion -> apertura
+  5 plazo de decision       -- dias habiles apertura -> primera adjudicacion
+  7 Ley de Benford          -- por unidad compradora (UOC)
+  8 participacion del proveedor en el gasto del comprador (UOC, por ejercicio)
+  9 mercados distintos      -- rubros distintos por proveedor / procesos
+No calculables con COMPR.AR (ver NO_DISPONIBLES).
+
+Dias habiles: el Reglamento del Decreto 1030/2016 computa los plazos en dias
+habiles administrativos (art. 3). Aca se cuentan lunes a viernes SIN restar
+feriados (no hay calendario de feriados cargado): sobreestima levemente los
+plazos que cruzan un feriado.
+"""
+import numpy as np
+import pandas as pd
+
+from fuentes.normalizar import _sin_acentos
+from indicadores.benford import _DISTRIBUCION_BENFORD, _chi_cuadrado, _primer_digito
+from indicadores.verificacion_fuente import _norm_cuit
+
+# --- parametros -------------------------------------------------------------
+
+# Minimos legales de antelacion por tipo de procedimiento, en dias habiles.
+# TODO: completar SOLO con el texto integro verificado de los arts. 46/47 del
+# Reglamento (Dec. 1030/2016 y modificatorios vigentes). No se cargan numeros
+# de memoria: mientras sea None, el indicador 4 usa solo el criterio
+# estadistico. Con un valor, publicar por debajo del minimo legal es 0.
+PLAZOS_MINIMOS_LEGALES = {
+    "licitacion publica": None,
+    "concurso publico": None,
+    "licitacion privada": None,
+    "concurso privado": None,
+    "subasta": None,
+    "contratacion directa": None,
+}
+
+# Criterio estadistico por tipo de procedimiento (umbrales de cada pais
+# derivados de los datos, como en opentender): (cuantil rojo, cuantil leve).
+CUANTILES_PLAZO_PUBLICACION = (0.10, 0.25)   # cola corta: plazo demasiado breve
+CUANTILES_PLAZO_DECISION = (0.05, 0.10)      # ambas colas: demasiado rapido o demasiado lento
+CUANTILES_MERCADOS_DISTINTOS = (0.05, 0.10)  # cola alta: demasiados rubros por proceso
+
+MINIMO_ADJUDICACIONES_COMPRADOR = 5   # ind. 8: con menos, la participacion es trivialmente alta
+MINIMO_PROCESOS_PROVEEDOR = 5         # ind. 9
+MINIMO_MONTOS_BENFORD = 30            # ind. 7 (mismo criterio que indicadores/benford.py)
+CHI2_BENFORD = (15.51, 20.09)         # 8 g.l.: p < 0.05 -> leve, p < 0.01 -> rojo
+
+INDICADORES = ["ind_tipo_procedimiento", "ind_plazo_publicacion", "ind_plazo_decision",
+               "ind_benford", "ind_participacion_proveedor", "ind_mercados_distintos"]
+
+NO_DISPONIBLES = {
+    "1 single bidding (un solo oferente)": "COMPR.AR no publica la cantidad de ofertas por proceso.",
+    "2 call for tenders publicado": "Todo proceso de COMPR.AR tiene convocatoria publicada por diseño: "
+                                    "el indicador seria 100 siempre. El cruce BORA esta en /api/red_flags/llamado_publicado.",
+    "6 proveedor en guarida fiscal": "Adjudicaciones no trae pais/domicilio del proveedor (pendiente revisar SIPRO).",
+    "10 requisitos a medida (NLP)": "El modelo de GTI se entrena para predecir single bidding, que no esta disponible.",
+    "11 exclusion de todas las ofertas menos una": "Requiere ofertas recibidas y validas por proceso.",
+}
+
+# Apartados de contratacion directa tal como aparecen en el CSV real
+# (19 valores, 2026-12): todos se encuadran como "Compulsa Abreviada" o
+# "Adjudicacion Simple". Se clasifica por esa expresion; un apartado que no
+# contenga ninguna de las dos queda sin puntaje (None), no se adivina.
+_PUNTAJE_TIPO = {
+    "licitacion publica": 100, "concurso publico": 100, "subasta": 100,
+    "licitacion privada": 50, "concurso privado": 50,
+}
+_PUNTAJE_DIRECTA = {"compulsa abreviada": 50, "adjudicacion simple": 0}
+
+
+def _texto(valor) -> str:
+    return _sin_acentos(valor).lower().strip() if isinstance(valor, str) else ""
+
+
+def puntaje_tipo_procedimiento(tipo, apartado):
+    """Ind. 3: 100 abierto, 50 restringido (privada o compulsa abreviada entre
+    invitados), 0 adjudicacion simple (sin competencia). None si no se puede
+    encuadrar con los valores conocidos."""
+    t = _texto(tipo)
+    if t in _PUNTAJE_TIPO:
+        return _PUNTAJE_TIPO[t]
+    if t == "contratacion directa":
+        a = _texto(apartado)
+        for clave, puntaje in _PUNTAJE_DIRECTA.items():
+            if clave in a:
+                return puntaje
+    return None
+
+
+def dias_habiles(desde: pd.Series, hasta: pd.Series) -> pd.Series:
+    """Lunes a viernes entre dos fechas (sin feriados). NaN si falta alguna
+    fecha o si el orden es inconsistente (hasta < desde)."""
+    ok = desde.notna() & hasta.notna()
+    resultado = pd.Series(np.nan, index=desde.index)
+    if ok.any():
+        d = desde[ok].dt.normalize().values.astype("datetime64[D]")
+        h = hasta[ok].dt.normalize().values.astype("datetime64[D]")
+        resultado[ok] = np.busday_count(d, h)
+    return resultado.where(resultado >= 0)
+
+
+def _puntaje_por_cuantiles(valores: pd.Series, grupos: pd.Series, cuantiles: tuple, cola: str) -> tuple:
+    """Puntua 0/50/100 segun la posicion del valor dentro de su grupo.
+    cola: "inferior", "superior" o "ambas". Devuelve (puntajes, umbrales por grupo)."""
+    rojo, leve = cuantiles
+    puntaje = pd.Series(np.nan, index=valores.index)
+    umbrales = {}
+    for grupo, idx in valores.groupby(grupos).groups.items():
+        v = valores.loc[idx].dropna()
+        if v.empty or grupo == "":  # sin tipo de procedimiento: no hay grupo contra el cual comparar
+            continue
+        q = v.quantile([rojo, leve, 1 - leve, 1 - rojo])
+        bajo_rojo, bajo_leve, alto_leve, alto_rojo = q.tolist()
+        umbrales[grupo] = {"n": int(len(v))}
+        p = pd.Series(100.0, index=v.index)
+        # Comparacion ESTRICTA contra el percentil: los plazos son dias enteros
+        # con muchos empates justo en el percentil, y con <= el 10% "rojo"
+        # llegaba a 20% de los procesos. Estricto garantiza <= 10%.
+        if cola in ("inferior", "ambas"):
+            p[v < bajo_leve] = 50
+            p[v < bajo_rojo] = 0
+            umbrales[grupo].update({"rojo_menor_a": bajo_rojo, "leve_menor_a": bajo_leve})
+        if cola in ("superior", "ambas"):
+            p[(v > alto_leve) & (p > 50)] = 50
+            p[v > alto_rojo] = 0
+            umbrales[grupo].update({"leve_mayor_a": alto_leve, "rojo_mayor_a": alto_rojo})
+        puntaje.loc[v.index] = p
+    return puntaje, umbrales
+
+
+def _puntaje_benford(adj: pd.DataFrame) -> pd.Series:
+    """Ind. 7 por UOC (clave nro_saf|nro_uoc), sobre montos en pesos."""
+    ars = adj[(adj["moneda"] == "Peso Argentino") & adj["monto"].notna()]
+    digitos = ars.assign(d=ars["monto"].map(_primer_digito)).dropna(subset=["d"])
+    resultado = {}
+    for comprador, g in digitos.groupby("comprador"):
+        n = len(g)
+        if n < MINIMO_MONTOS_BENFORD:
+            continue
+        chi2 = _chi_cuadrado(g["d"].value_counts().to_dict(), _DISTRIBUCION_BENFORD, n)
+        resultado[comprador] = 0 if chi2 > CHI2_BENFORD[1] else 50 if chi2 > CHI2_BENFORD[0] else 100
+    return pd.Series(resultado, dtype=float)
+
+
+def _participacion_proveedor(adj: pd.DataFrame) -> pd.DataFrame:
+    """Ind. 8: participacion de cada proveedor en el gasto anual de cada UOC.
+    Puntaje continuo 100*(1 - participacion), como en la tabla 2. Solo pesos
+    (sin tipo de cambio cargado, las filas en otra moneda quedan fuera) y solo
+    compradores con al menos MINIMO_ADJUDICACIONES_COMPRADOR adjudicaciones
+    en el ejercicio."""
+    ars = adj[(adj["moneda"] == "Peso Argentino") & adj["monto"].notna() & adj["cuit_clave"].notna()]
+    claves = ["comprador", "ejercicio"]
+    por_prov = ars.groupby(claves + ["cuit_clave"])["monto"].sum().rename("monto_proveedor").reset_index()
+    totales = ars.groupby(claves).agg(total_comprador=("monto", "sum"), adjudicaciones=("monto", "size")).reset_index()
+    out = por_prov.merge(totales, on=claves)
+    out = out[(out["adjudicaciones"] >= MINIMO_ADJUDICACIONES_COMPRADOR) & (out["total_comprador"] > 0)].copy()
+    out["participacion"] = out["monto_proveedor"] / out["total_comprador"]
+    out["ind_participacion_proveedor"] = (100 * (1 - out["participacion"])).round(1)
+    return out
+
+
+def _mercados_distintos(adj: pd.DataFrame) -> tuple:
+    """Ind. 9: rubros distintos / procesos distintos por proveedor. Los rubros
+    del CSV son los del PROCESO (lista separada por ';'), asi que es una
+    aproximacion. Solo proveedores con >= MINIMO_PROCESOS_PROVEEDOR procesos."""
+    base = adj.dropna(subset=["cuit_clave"])
+    rubros = base.assign(rubro=base["rubros"].fillna("").str.split(";")).explode("rubro")
+    rubros["rubro"] = rubros["rubro"].str.strip()
+    rubros = rubros[rubros["rubro"] != ""]
+    prov = pd.DataFrame({
+        "rubros_distintos": rubros.groupby("cuit_clave")["rubro"].nunique(),
+        "procesos": base.groupby("cuit_clave")["numero_procedimiento"].nunique(),
+    }).dropna()
+    prov = prov[prov["procesos"] >= MINIMO_PROCESOS_PROVEEDOR].copy()
+    prov["rubros_por_proceso"] = (prov["rubros_distintos"] / prov["procesos"]).round(3)
+    puntaje, umbrales = _puntaje_por_cuantiles(prov["rubros_por_proceso"], pd.Series("todos", index=prov.index),
+                                               CUANTILES_MERCADOS_DISTINTOS, "superior")
+    prov["ind_mercados_distintos"] = puntaje
+    return prov, umbrales.get("todos", {})
+
+
+def _preparar_adjudicaciones(adj: pd.DataFrame) -> pd.DataFrame:
+    adj = adj.copy()
+    adj["comprador"] = adj["nro_saf"].astype(str) + "|" + adj["nro_uoc"].astype(str)
+    # 11 digitos -> clave; formatos raros (ej. 9 caracteres, proveedores del exterior) se dejan tal cual
+    norm = adj["cuit"].map(lambda c: _norm_cuit(c) if isinstance(c, str) else None)
+    adj["cuit_clave"] = norm.where(norm.str.len() == 11, adj["cuit"])
+    return adj
+
+
+def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
+    """Calcula todo de una vez. Devuelve {"procesos", "proveedores", "umbrales"}."""
+    conv = conv[conv["tipo_operacion"] == "Proceso de Compra"].copy()  # "Genera Recursos" = ventas del Estado
+    conv["comprador"] = conv["nro_saf"].astype(str) + "|" + conv["nro_uoc"].astype(str)
+    conv["tipo_norm"] = conv["tipo_procedimiento"].map(_texto)
+    adj = _preparar_adjudicaciones(adj)
+
+    # 3 tipo de procedimiento
+    conv["ind_tipo_procedimiento"] = [puntaje_tipo_procedimiento(t, a)
+                                      for t, a in zip(conv["tipo_procedimiento"], conv["apartado_directa"])]
+
+    # 4 plazo de publicacion
+    conv["dias_habiles_publicacion"] = dias_habiles(conv["fecha_publicacion"], conv["fecha_apertura"])
+    conv["ind_plazo_publicacion"], umbral_pub = _puntaje_por_cuantiles(
+        conv["dias_habiles_publicacion"], conv["tipo_norm"], CUANTILES_PLAZO_PUBLICACION, "inferior")
+    # to_numeric: con todos los minimos en None la columna quedaria object y "<" fallaria
+    minimo = pd.to_numeric(conv["tipo_norm"].map(PLAZOS_MINIMOS_LEGALES), errors="coerce")
+    bajo_minimo = minimo.notna() & (conv["dias_habiles_publicacion"] < minimo)
+    conv.loc[bajo_minimo, "ind_plazo_publicacion"] = 0
+    conv["bajo_minimo_legal"] = bajo_minimo
+
+    # 5 plazo de decision (primera adjudicacion del proceso)
+    primera = adj.groupby("numero_procedimiento")["fecha_adjudicacion"].min()
+    conv["fecha_primera_adjudicacion"] = conv["numero_procedimiento"].map(primera)
+    conv["dias_habiles_decision"] = dias_habiles(conv["fecha_apertura"], conv["fecha_primera_adjudicacion"])
+    conv["ind_plazo_decision"], umbral_dec = _puntaje_por_cuantiles(
+        conv["dias_habiles_decision"], conv["tipo_norm"], CUANTILES_PLAZO_DECISION, "ambas")
+
+    # 7 Benford por comprador
+    conv["ind_benford"] = conv["comprador"].map(_puntaje_benford(adj))
+
+    # 8 participacion: el peor (minimo) entre los adjudicatarios del proceso
+    part = _participacion_proveedor(adj)
+    clave = adj[["numero_procedimiento", "comprador", "ejercicio", "cuit_clave"]].drop_duplicates()
+    peor_part = (clave.merge(part, on=["comprador", "ejercicio", "cuit_clave"], how="inner")
+                      .groupby("numero_procedimiento")["ind_participacion_proveedor"].min())
+    conv["ind_participacion_proveedor"] = conv["numero_procedimiento"].map(peor_part)
+
+    # 9 mercados distintos: el peor entre los adjudicatarios del proceso
+    prov, umbral_merc = _mercados_distintos(adj)
+    peor_merc = (clave.merge(prov[["ind_mercados_distintos"]], left_on="cuit_clave", right_index=True, how="inner")
+                      .groupby("numero_procedimiento")["ind_mercados_distintos"].min())
+    conv["ind_mercados_distintos"] = conv["numero_procedimiento"].map(peor_merc)
+
+    # informativo (fase de ejecucion, no puntua): modificaciones contractuales
+    mods = adj[adj["tipo_documento"].isin(["Ampliación", "Prórroga"])].groupby(
+        ["numero_procedimiento", "tipo_documento"]).size().unstack(fill_value=0)
+    conv["ampliaciones"] = conv["numero_procedimiento"].map(mods.get("Ampliación", pd.Series(dtype=int))).fillna(0).astype(int)
+    conv["prorrogas"] = conv["numero_procedimiento"].map(mods.get("Prórroga", pd.Series(dtype=int))).fillna(0).astype(int)
+    monto_ars = adj[adj["moneda"] == "Peso Argentino"].groupby("numero_procedimiento")["monto"].sum(min_count=1)
+    conv["monto_adjudicado_ars"] = conv["numero_procedimiento"].map(monto_ars)
+
+    # indice compuesto
+    conv["indicadores_disponibles"] = conv[INDICADORES].notna().sum(axis=1)
+    conv["indice_integridad"] = conv[INDICADORES].mean(axis=1, skipna=True).round(1)
+
+    columnas = ["numero_procedimiento", "ejercicio", "nro_saf", "saf", "nro_uoc", "uoc",
+                "tipo_procedimiento", "apartado_directa", "modalidad", "objeto", "monto_estimado",
+                "monto_adjudicado_ars", "fecha_publicacion", "fecha_apertura", "fecha_primera_adjudicacion",
+                "dias_habiles_publicacion", "dias_habiles_decision", "bajo_minimo_legal",
+                *INDICADORES, "indicadores_disponibles", "indice_integridad", "ampliaciones", "prorrogas"]
+    return {
+        "procesos": conv[columnas].reset_index(drop=True),
+        "proveedores": prov.reset_index().rename(columns={"cuit_clave": "cuit"}),
+        "umbrales": {"plazo_publicacion_dias_habiles": umbral_pub, "plazo_decision_dias_habiles": umbral_dec,
+                     "mercados_distintos_rubros_por_proceso": umbral_merc},
+    }
+
+
+def resumen_por_organismo(procesos: pd.DataFrame, minimo_procesos: int = 30) -> pd.DataFrame:
+    """Promedio por SAF del indice y de cada indicador. Excluye organismos con
+    menos de `minimo_procesos`: con pocos procesos un promedio bajo es ruido y
+    encabezaria el ranking (mismo criterio que concentracion/llamado_publicado)."""
+    if procesos.empty:
+        return pd.DataFrame()
+    g = procesos.groupby(["nro_saf", "saf"])
+    r = g[INDICADORES + ["indice_integridad"]].mean().round(1)
+    r.insert(0, "procesos", g.size())
+    r["pct_procesos_con_alguna_bandera_roja"] = (
+        (procesos[INDICADORES] == 0).any(axis=1).groupby([procesos["nro_saf"], procesos["saf"]]).mean() * 100
+    ).round(1)
+    r = r[r["procesos"] >= minimo_procesos]
+    return r.reset_index().sort_values("indice_integridad")
+
+
+_cache_calculo = {}
+
+
+def obtener_resultado(forzar: bool = False) -> dict:
+    """calcular() tarda ~12 s sobre todo COMPR.AR: se cachea en memoria y se
+    recalcula solo si cambian los CSV locales (o con forzar=True)."""
+    import os
+    from fuentes import onc_comprar
+    rutas = [onc_comprar._ruta_local(n) for n in ("convocatorias", "adjudicaciones")]
+    clave = tuple(os.path.getmtime(r) for r in rutas)
+    if forzar or _cache_calculo.get("clave") != clave:
+        resultado = calcular(onc_comprar.obtener_convocatorias(), onc_comprar.obtener_adjudicaciones())
+        _cache_calculo.update(clave=clave, resultado=resultado)
+    return _cache_calculo["resultado"]
+
+
+def metodologia(resultado: dict) -> dict:
+    p = resultado["procesos"]
+    return {
+        "fuente": "COMPR.AR - Oficina Nacional de Contrataciones (datos.gob.ar, CC BY 4.0): "
+                  "https://datos.gob.ar/dataset/sistema-de-contrataciones-electronicas",
+        "marco": "iMonitor 2.0 / opentender, D2.2 (GTI, 29/12/2025), tabla 2",
+        "escala": "100 sin señal, 50 señal leve, 0 señal de riesgo; indice_integridad = promedio simple "
+                  "de los indicadores disponibles (0-100, 100 = mayor integridad). Un 0 es una bandera "
+                  "para revisar, no una prueba.",
+        "dias_habiles": "lunes a viernes, sin restar feriados (no hay calendario cargado)",
+        "procesos_evaluados": int(len(p)),
+        "disponibilidad_por_indicador_pct": {c: round(float(p[c].notna().mean() * 100), 1) for c in INDICADORES},
+        "umbrales_calculados": resultado["umbrales"],
+        "parametros": {
+            "plazos_minimos_legales_dias_habiles": PLAZOS_MINIMOS_LEGALES,
+            "cuantiles_plazo_publicacion": CUANTILES_PLAZO_PUBLICACION,
+            "cuantiles_plazo_decision": CUANTILES_PLAZO_DECISION,
+            "cuantiles_mercados_distintos": CUANTILES_MERCADOS_DISTINTOS,
+            "minimo_adjudicaciones_comprador": MINIMO_ADJUDICACIONES_COMPRADOR,
+            "minimo_procesos_proveedor": MINIMO_PROCESOS_PROVEEDOR,
+            "minimo_montos_benford": MINIMO_MONTOS_BENFORD,
+            "chi2_benford_leve_rojo": CHI2_BENFORD,
+        },
+        "no_disponibles": NO_DISPONIBLES,
+    }

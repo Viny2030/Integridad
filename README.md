@@ -84,3 +84,27 @@ recuperacion fue inequivoca (`fuentes/cuits_bora.py`).
 
 Sin base de datos ni Docker: archivos de texto versionados alcanzan para
 este volumen, y el monitor no esta desplegado todavia.
+
+## Fuente principal: COMPR.AR (ONC) con indicadores iMonitor, 2026-12-07
+Marco: iMonitor 2.0 / opentender, "Corruption Risk Indicators in Public
+Procurement: An updated opentender.eu framework" (D2.2, GTI, 29/12/2025).
+Fuente: datos abiertos de COMPR.AR de la Oficina Nacional de Contrataciones
+(https://datos.gob.ar/dataset/sistema-de-contrataciones-electronicas, CC BY
+4.0): ~131 mil procesos 2016-2026 con CUIT y rubros completos
+(`fuentes/onc_comprar.py`, descarga a `data/raw/onc/`, no versionado).
+
+`indicadores/onc_integridad.py` calcula, en la escala 0/50/100 de iMonitor:
+tipo de procedimiento (3), plazo de publicacion (4), plazo de decision (5),
+Benford por unidad compradora (7), participacion del proveedor en el gasto
+del comprador (8) y mercados distintos (9); `indice_integridad` es el
+promedio simple de los disponibles. Plazos en dias habiles (lunes a viernes,
+sin feriados). Umbrales: estadisticos por tipo de procedimiento; los minimos
+legales del Reglamento (Dec. 1030/2016, arts. 46/47) quedan como parametro
+`PLAZOS_MINIMOS_LEGALES` en None hasta verificar el texto integro.
+No calculables con esta fuente: single bidding (1), guarida fiscal (6), NLP
+(10) y exclusion de ofertas (11); call for tenders (2) es 100 por diseño.
+
+Rutas: `/api/onc/metodologia`, `/api/onc/procesos` (`ejercicio`, `saf`,
+`limit`, `minimo_indicadores`), `/api/onc/organismos` (`ejercicio`,
+`minimo_procesos`), `/api/onc/proveedores`. El primer request carga y calcula
+todo (~15-20 s); despues queda en memoria hasta que cambien los CSV.

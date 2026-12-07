@@ -1,0 +1,109 @@
+import pandas as pd
+import pytest
+
+from indicadores import onc_integridad as oi
+
+
+@pytest.mark.parametrize("tipo, apartado, esperado", [
+    ("Licitacion Pública", None, 100),
+    ("Concurso Público", None, 100),
+    ("Subasta", None, 100),
+    ("Licitacion Privada", None, 50),
+    ("Contratación Directa", "Apartado 1: Compulsa Abreviada Por Monto", 50),
+    ("Contratación Directa", "Apartado f: Compulsa Abreviada por monto hasta M 150", 50),
+    ("Contratación Directa", "Apartado 3: Adjudicación Simple por Exclusividad", 0),
+    ("Contratación Directa", "Apartado 8: Adjudicación Simple Interadministrativa", 0),
+    ("Contratación Directa", None, None),            # directa sin apartado: no se adivina
+    ("Contratación Directa", "Apartado 99: Otro", None),
+    (None, None, None),
+])
+def test_puntaje_tipo_procedimiento(tipo, apartado, esperado):
+    assert oi.puntaje_tipo_procedimiento(tipo, apartado) == esperado
+
+
+def test_dias_habiles_excluye_fines_de_semana_y_descarta_orden_invertido():
+    desde = pd.Series(pd.to_datetime(["2026-12-04 10:00", "2026-12-07 00:00", None, "2026-12-10 00:00"]))  # vie, lun
+    hasta = pd.Series(pd.to_datetime(["2026-12-07 09:00", "2026-12-14 00:00", "2026-12-14 00:00", "2026-12-01 00:00"]))
+    r = oi.dias_habiles(desde, hasta)
+    assert r.iloc[0] == 1     # viernes -> lunes: 1 dia habil
+    assert r.iloc[1] == 5     # lunes -> lunes siguiente
+    assert pd.isna(r.iloc[2]) and pd.isna(r.iloc[3])
+
+
+def test_cuantiles_estrictos_no_inflan_la_bandera_con_empates():
+    # 50% de los valores empatados en el minimo: con <= todos serian "rojo".
+    valores = pd.Series([4] * 50 + list(range(5, 55)), dtype=float)
+    puntaje, _ = oi._puntaje_por_cuantiles(valores, pd.Series("g", index=valores.index), (0.10, 0.25), "inferior")
+    assert (puntaje == 0).mean() <= 0.10
+
+
+def test_cuantiles_cola_superior_y_ambas():
+    valores = pd.Series(range(100), dtype=float)
+    grupos = pd.Series("g", index=valores.index)
+    sup, _ = oi._puntaje_por_cuantiles(valores, grupos, (0.05, 0.10), "superior")
+    assert sup.iloc[0] == 100 and sup.iloc[99] == 0 and sup.iloc[92] == 50
+    ambas, _ = oi._puntaje_por_cuantiles(valores, grupos, (0.05, 0.10), "ambas")
+    assert ambas.iloc[0] == 0 and ambas.iloc[99] == 0 and ambas.iloc[50] == 100
+
+
+def test_grupo_sin_tipo_no_recibe_puntaje():
+    valores = pd.Series([1.0, 2.0, 3.0])
+    puntaje, umbrales = oi._puntaje_por_cuantiles(valores, pd.Series(["", "", ""]), (0.1, 0.25), "inferior")
+    assert puntaje.isna().all() and umbrales == {}
+
+
+def _conv(num, tipo="Licitacion Pública", apartado=None, pub="2026-03-02", ape="2026-03-16", saf="1", uoc="1"):
+    return {"numero_procedimiento": num, "nro_saf": saf, "saf": f"{saf} - Org", "nro_uoc": uoc, "uoc": "U",
+            "tipo_procedimiento": tipo, "modalidad": "Sin Modalidad", "apartado_directa": apartado,
+            "ejercicio": "2026", "fecha_publicacion": pd.Timestamp(pub), "fecha_apertura": pd.Timestamp(ape),
+            "objeto": "x", "monto_estimado": 1.0, "tipo_operacion": "Proceso de Compra"}
+
+
+def _adj(num, cuit, monto, rubros="FERRETERIA;", fecha="2026-04-01", tipo="Original", moneda="Peso Argentino", saf="1", uoc="1"):
+    return {"numero_procedimiento": num, "nro_saf": saf, "saf": f"{saf} - Org", "nro_uoc": uoc, "ejercicio": "2026",
+            "fecha_adjudicacion": pd.Timestamp(fecha), "rubros": rubros, "cuit": cuit, "proveedor": "P",
+            "tipo_documento": tipo, "monto": monto, "moneda": moneda, "tipo_operacion": "Proceso de Compra"}
+
+
+def test_calcular_end_to_end():
+    conv = pd.DataFrame([_conv(f"P{i}") for i in range(6)]
+                        + [_conv("D1", "Contratación Directa", "Apartado 3: Adjudicación Simple por Exclusividad")]
+                        + [{**_conv("V1"), "tipo_operacion": "Genera Recursos"}])
+    adj = pd.DataFrame([_adj(f"P{i}", "30-71443898-7", 100.0) for i in range(5)]
+                       + [_adj("P5", "30-71215475-2", 500.0),
+                          _adj("D1", "30-71215475-2", 50.0, tipo="Original"),
+                          _adj("D1", "30-71215475-2", 10.0, tipo="Ampliación", fecha="2026-06-01"),
+                          _adj("P0", "30-71443898-7", 1.0, moneda="Dolar Estadounidense")])
+    r = oi.calcular(conv, adj)
+    p = r["procesos"].set_index("numero_procedimiento")
+    assert "V1" not in p.index                             # ventas del Estado excluidas
+    assert p.loc["D1", "ind_tipo_procedimiento"] == 0
+    assert p.loc["P0", "ind_tipo_procedimiento"] == 100
+    assert p.loc["D1", "ampliaciones"] == 1
+    assert p.loc["P0", "monto_adjudicado_ars"] == 100.0  # el monto en dolares no se suma a pesos
+    # participacion: comprador 1|1 gasto 1060 en pesos (500 + 500 + 50 + 10 de la ampliacion);
+    # 30714438987 = 500, 30712154752 = 560
+    assert p.loc["P0", "ind_participacion_proveedor"] == round(100 * (1 - 500 / 1060), 1)
+    assert p.loc["P5", "ind_participacion_proveedor"] == round(100 * (1 - 560 / 1060), 1)
+    # plazo de decision: apertura 2026-03-16 (lun) -> 2026-04-01 (mie) = 12 dias habiles
+    assert p.loc["P0", "dias_habiles_decision"] == 12
+    # el indice es el promedio de los indicadores disponibles
+    fila = p.loc["P0"]
+    disponibles = fila[oi.INDICADORES].dropna()
+    assert fila["indicadores_disponibles"] == len(disponibles)
+    assert fila["indice_integridad"] == round(disponibles.mean(), 1)
+
+
+def test_minimo_legal_si_esta_cargado_fuerza_cero(monkeypatch):
+    monkeypatch.setitem(oi.PLAZOS_MINIMOS_LEGALES, "licitacion publica", 20)
+    conv = pd.DataFrame([_conv("P1", pub="2026-03-02", ape="2026-03-16")])  # 10 dias habiles < 20
+    r = oi.calcular(conv, pd.DataFrame([_adj("P1", "30-71443898-7", 1.0)]))
+    fila = r["procesos"].iloc[0]
+    assert fila["bajo_minimo_legal"] == True and fila["ind_plazo_publicacion"] == 0
+
+
+def test_resumen_por_organismo_excluye_muestras_chicas():
+    procesos = pd.DataFrame({"nro_saf": ["1"] * 30 + ["2"] * 3, "saf": ["A"] * 30 + ["B"] * 3,
+                             **{c: [100.0] * 33 for c in oi.INDICADORES}, "indice_integridad": [100.0] * 33})
+    r = oi.resumen_por_organismo(procesos, minimo_procesos=30)
+    assert r["nro_saf"].tolist() == ["1"]
