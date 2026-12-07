@@ -11,8 +11,26 @@ Todo dato externo se consume SOLO LECTURA, via API publica o scraping propio.
 ## Fases de construccion
 - Fase 0: perfiles.py + calidad_datos.py (sin scraper nuevo, usa API de contratos.)
 - Fase 1: red_flags.py basico (parsing sobre texto BORA ya existente)
-- Fase 2: ejecucion.py (requiere scraper nuevo)
+- Fase 2: ejecucion.py (resuelta parcialmente -- ver nota abajo, no requirio scraper nuevo)
 - Fase 3: join_proceso.py + red_flags.py completo (requiere scraper/join nuevo)
+
+## Fase 2 (ejecucion.py) -- resuelta parcialmente, 2026-12-06
+El README la daba como bloqueada por necesitar un scraper nuevo, pero el
+cruce BORA+Comprar+TGN ya existe en gob_bo_comprar_tgn (clave "flujo" de
+`/api/licitaciones/datos`) -- alcanzo con consumirlo
+(`fuentes/comprar_licitaciones_api.obtener_flujo` +
+`indicadores/ejecucion.py`, rutas `/api/ejecucion` y
+`/api/ejecucion/organismo`).
+
+Verificado contra el servicio en vivo (~15 dias de muestra) que el campo
+`monto_cobrado_tgn` de ese cruce esta contaminado entre organismos sin
+relacion entre si (el mismo monto se repite identico para todo lo que
+matcheo con el mismo beneficiario_tgn ese dia, incluso cuando el organismo
+contratante no tiene nada que ver). Por eso el indicador es deliberadamente
+BINARIO: "¿hubo alguna señal de pago TGN para el organismo en la ventana?",
+sin exponer montos. No resuelve una ficha de ejecucion con montos reales
+por contrato -- eso seguiria bloqueado hasta que el cruce de origen matchee
+por algo mas preciso que "organismo".
 
 ## Que NO hace
 No modifica, no commitea ni hace push a ningun otro repo del ecosistema.
@@ -41,6 +59,5 @@ o "mercados por rubro" estuvieran calculados ahi pero no expuestos.
 
 Conclusion: ambos indicadores siguen sin fuente confirmada en el
 ecosistema; requieren un scraper/fuente nueva, no una re-lectura de datos
-ya existentes.git add README.md
-git commit -m "docs: confirmar en codigo fuente que oferente unico y mercados por rubro siguen bloqueados"
-git push origin main
+ya existentes.
+
