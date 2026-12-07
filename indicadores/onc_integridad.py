@@ -28,7 +28,8 @@ import numpy as np
 import pandas as pd
 
 from fuentes.normalizar import _sin_acentos
-from indicadores.benford import _DISTRIBUCION_BENFORD, _chi_cuadrado, _primer_digito
+from indicadores.benford import (_DISTRIBUCION_BENFORD, _chi_cuadrado, _mad, _primer_digito,
+                                 conformidad_nigrini, puntaje_benford, CHI2_CRITICO, MAD_NIGRINI)
 from indicadores.verificacion_fuente import _norm_cuit
 
 # --- parametros -------------------------------------------------------------
@@ -56,7 +57,6 @@ CUANTILES_MERCADOS_DISTINTOS = (0.05, 0.10)  # cola alta: demasiados rubros por 
 MINIMO_ADJUDICACIONES_COMPRADOR = 5   # ind. 8: con menos, la participacion es trivialmente alta
 MINIMO_PROCESOS_PROVEEDOR = 5         # ind. 9
 MINIMO_MONTOS_BENFORD = 30            # ind. 7 (mismo criterio que indicadores/benford.py)
-CHI2_BENFORD = (15.51, 20.09)         # 8 g.l.: p < 0.05 -> leve, p < 0.01 -> rojo
 
 INDICADORES = ["ind_tipo_procedimiento", "ind_plazo_publicacion", "ind_plazo_decision",
                "ind_benford", "ind_participacion_proveedor", "ind_mercados_distintos"]
@@ -141,18 +141,26 @@ def _puntaje_por_cuantiles(valores: pd.Series, grupos: pd.Series, cuantiles: tup
     return puntaje, umbrales
 
 
-def _puntaje_benford(adj: pd.DataFrame) -> pd.Series:
-    """Ind. 7 por UOC (clave nro_saf|nro_uoc), sobre montos en pesos."""
+def _benford_compradores(adj: pd.DataFrame) -> pd.DataFrame:
+    """Ind. 7 por UOC (clave nro_saf|nro_uoc), sobre montos en pesos. Regla
+    compartida con indicadores/benford.py: alerta solo si el desvio es
+    significativo (chi-cuadrado) Y relevante (MAD de Nigrini)."""
     ars = adj[(adj["moneda"] == "Peso Argentino") & adj["monto"].notna()]
     digitos = ars.assign(d=ars["monto"].map(_primer_digito)).dropna(subset=["d"])
-    resultado = {}
+    filas = []
     for comprador, g in digitos.groupby("comprador"):
         n = len(g)
         if n < MINIMO_MONTOS_BENFORD:
             continue
-        chi2 = _chi_cuadrado(g["d"].value_counts().to_dict(), _DISTRIBUCION_BENFORD, n)
-        resultado[comprador] = 0 if chi2 > CHI2_BENFORD[1] else 50 if chi2 > CHI2_BENFORD[0] else 100
-    return pd.Series(resultado, dtype=float)
+        conteos = g["d"].value_counts().to_dict()
+        chi2, mad = _chi_cuadrado(conteos, _DISTRIBUCION_BENFORD, n), _mad(conteos, n)
+        filas.append({"comprador": comprador, "nro_saf": g["nro_saf"].iloc[0], "saf": g["saf"].iloc[0],
+                      "nro_uoc": g["nro_uoc"].iloc[0], "montos_analizados": n, "chi_cuadrado": chi2,
+                      "mad": mad, "conformidad_nigrini": conformidad_nigrini(mad),
+                      "ind_benford": puntaje_benford(chi2, mad)})
+    cols = ["comprador", "nro_saf", "saf", "nro_uoc", "montos_analizados", "chi_cuadrado", "mad",
+            "conformidad_nigrini", "ind_benford"]
+    return pd.DataFrame(filas, columns=cols)
 
 
 def _participacion_proveedor(adj: pd.DataFrame) -> pd.DataFrame:
@@ -230,7 +238,8 @@ def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
         conv["dias_habiles_decision"], conv["tipo_norm"], CUANTILES_PLAZO_DECISION, "ambas")
 
     # 7 Benford por comprador
-    conv["ind_benford"] = conv["comprador"].map(_puntaje_benford(adj))
+    benford = _benford_compradores(adj)
+    conv["ind_benford"] = conv["comprador"].map(benford.set_index("comprador")["ind_benford"])
 
     # 8 participacion: el peor (minimo) entre los adjudicatarios del proceso
     part = _participacion_proveedor(adj)
@@ -265,6 +274,7 @@ def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
     return {
         "procesos": conv[columnas].reset_index(drop=True),
         "proveedores": prov.reset_index().rename(columns={"cuit_clave": "cuit"}),
+        "benford_compradores": benford.sort_values(["ind_benford", "mad"], ascending=[True, False]),
         "umbrales": {"plazo_publicacion_dias_habiles": umbral_pub, "plazo_decision_dias_habiles": umbral_dec,
                      "mercados_distintos_rubros_por_proceso": umbral_merc},
     }
@@ -323,7 +333,9 @@ def metodologia(resultado: dict) -> dict:
             "minimo_adjudicaciones_comprador": MINIMO_ADJUDICACIONES_COMPRADOR,
             "minimo_procesos_proveedor": MINIMO_PROCESOS_PROVEEDOR,
             "minimo_montos_benford": MINIMO_MONTOS_BENFORD,
-            "chi2_benford_leve_rojo": CHI2_BENFORD,
+            "benford_chi2_critico_leve_rojo": CHI2_CRITICO,
+            "benford_mad_nigrini_leve_rojo": MAD_NIGRINI,
+            "benford_regla": "alerta solo si el desvio es significativo (chi-cuadrado) Y relevante (MAD)",
         },
         "no_disponibles": NO_DISPONIBLES,
     }

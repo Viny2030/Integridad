@@ -46,7 +46,10 @@ def _resumen_benford(df) -> dict:
     return {
         "organismos_evaluados": int(len(r)),
         "organismos_con_alerta": int(len(alertas)),
-        "detalle": alertas[["organismo_canonico", "procesos_analizados", "chi_cuadrado"]].to_dict(orient="records"),
+        "criterio": "alerta si el desvio es significativo (chi-cuadrado p<0.05) y relevante "
+                    "(MAD > 0.012, umbral marginal de Nigrini)",
+        "detalle": alertas[["organismo_canonico", "procesos_analizados", "chi_cuadrado", "mad",
+                            "conformidad_nigrini"]].to_dict(orient="records"),
     }
 
 

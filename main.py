@@ -177,6 +177,12 @@ def api_onc_proveedores():
     return jsonify(_registros(orden.head(limite)))
 
 
+@app.route("/api/onc/benford")
+def api_onc_benford():
+    # detalle por unidad compradora: chi-cuadrado, MAD y conformidad de Nigrini
+    return jsonify(_registros(onc_integridad.obtener_resultado()["benford_compradores"]))
+
+
 if __name__ == "__main__":
     # debug apagado por defecto: el debugger de Werkzeug permite ejecutar
     # codigo arbitrario desde el navegador si el puerto queda expuesto.

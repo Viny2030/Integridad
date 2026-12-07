@@ -108,3 +108,14 @@ Rutas: `/api/onc/metodologia`, `/api/onc/procesos` (`ejercicio`, `saf`,
 `limit`, `minimo_indicadores`), `/api/onc/organismos` (`ejercicio`,
 `minimo_procesos`), `/api/onc/proveedores`. El primer request carga y calcula
 todo (~15-20 s); despues queda en memoria hasta que cambien los CSV.
+
+### Ley de Benford: significativo Y relevante (2026-12-07)
+El chi-cuadrado solo marcaba en "leve" al 20% de los procesos de COMPR.AR:
+con miles de montos rechaza desvios irrelevantes (un comprador con 45 mil
+montos y MAD 0.0018, conformidad "cercana" segun Nigrini, arrastraba al 15%
+de los procesos). El MAD solo tampoco sirve con muestras chicas (simulando
+datos que SI siguen Benford, marca "no conforme" al 92% con n=100). La regla
+vigente (`indicadores/benford.py`, compartida por ONC y contratos.) exige
+ambas cosas: rojo si chi2 > 20.09 (p<0.01) y MAD > 0.015; leve si chi2 >
+15.51 (p<0.05) y MAD > 0.012. Con datos conformes, falsos rojos <= 1.5% para
+cualquier n. Detalle por comprador en `/api/onc/benford`.
