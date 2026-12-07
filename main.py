@@ -1,4 +1,5 @@
 import math
+import os
 
 import pandas as pd
 from flask import Flask, jsonify, request
@@ -129,4 +130,7 @@ def api_ejecucion_organismo():
     return jsonify(resumen_ejecucion_por_organismo(dias=dias).to_dict(orient="records"))
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5012)
+    # debug apagado por defecto: el debugger de Werkzeug permite ejecutar
+    # codigo arbitrario desde el navegador si el puerto queda expuesto.
+    # Para desarrollo local: FLASK_DEBUG=1 en .env.
+    app.run(debug=os.getenv("FLASK_DEBUG") == "1", port=5012)
