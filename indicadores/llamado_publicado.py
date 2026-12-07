@@ -53,12 +53,13 @@ def tabla_llamado_publicado(dias: int = 30, ventana_llamado_extra: int = 60) -> 
     return cruzado[~cruzado["tipo_proceso"].apply(_es_directa)].reset_index(drop=True)
 
 
-def resumen_llamado_publicado_por_organismo(dias: int = 30, minimo_procesos: int = 2) -> pd.DataFrame:
+def resumen_llamado_publicado_por_organismo(dias: int = 30, minimo_procesos: int = 2,
+                                            ventana_llamado_extra: int = 60) -> pd.DataFrame:
     """Agrega por organismo: % de adjudicaciones (no-directas) sin llamado
     previo rastreable. Excluye organismos con menos de `minimo_procesos`
     adjudicaciones evaluables -- con 1 solo proceso, el % es 0 o 100 y no dice
     nada por si solo (mismo criterio de concentracion.py)."""
-    tabla = tabla_llamado_publicado(dias=dias)
+    tabla = tabla_llamado_publicado(dias=dias, ventana_llamado_extra=ventana_llamado_extra)
     if tabla.empty:
         return tabla
 

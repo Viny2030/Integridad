@@ -21,6 +21,8 @@ tampoco es prueba de incumplimiento -- puede ser un pago real que el cruce por
 organismo no alcanzo a matchear, la misma logica que llamado_publicado.py
 aplica a pct_sin_llamado_publicado.
 """
+import unicodedata
+
 import pandas as pd
 
 from fuentes.comprar_licitaciones_api import obtener_flujo
@@ -29,24 +31,50 @@ from fuentes.normalizar import mapear_organismos
 _ETAPA_CON_PAGO = "💰 ADJUDICADO + ORGANISMO CON PAGOS TGN"
 
 
+def _es_si(valor) -> bool:
+    """organismo_con_pagos_tgn viene como "✅ SÍ" / "❌ NO" (verificado en vivo
+    2026-12-07). Se compara solo el texto, sin emoji ni acentos, para no
+    depender del adorno exacto que use el repo de origen."""
+    if not isinstance(valor, str):
+        return bool(valor) if isinstance(valor, bool) else False
+    letras = "".join(c for c in unicodedata.normalize("NFD", valor) if c.isalpha()).upper()
+    return letras == "SI"
+
+
+def _pago_detectado(flujo: pd.DataFrame) -> pd.Series:
+    """Señal de pago TGN para el organismo de cada fila.
+
+    Se lee organismo_con_pagos_tgn y NO etapa: en origen etapa prioriza
+    "⚠️ SIN CUIT EXTRAÍDO" por encima del pago, asi que una fila sin CUIT cuyo
+    organismo SI tiene pagos TGN aparece con etapa "SIN CUIT" (verificado en
+    vivo 2026-12-07: 5 de 7 filas con organismo_con_pagos_tgn = SÍ). Como el
+    cruce es por organismo, la falta de CUIT no anula la señal. etapa queda
+    solo como respaldo si la columna no existe."""
+    if "organismo_con_pagos_tgn" in flujo.columns:
+        return flujo["organismo_con_pagos_tgn"].apply(_es_si)
+    return flujo["etapa"].astype(str).str.contains("ORGANISMO CON PAGOS TGN", regex=False)
+
+
 def tabla_ejecucion(dias: int = 30, df: pd.DataFrame = None) -> pd.DataFrame:
     """Una fila por proceso en "flujo", con pago_tgn_detectado (bool) derivado
-    de etapa. No incluye monto_cobrado_tgn ni ningun otro campo en pesos de
-    ese cruce -- ver limitacion en el docstring del modulo.
+    de organismo_con_pagos_tgn (ver _pago_detectado). No incluye
+    monto_cobrado_tgn ni ningun otro campo en pesos de ese cruce -- ver
+    limitacion en el docstring del modulo.
 
     df: para testear sin red, pasar directamente un DataFrame con columna
-    "etapa" (mismo patron que concentracion_por_organismo). Si es None, se
-    descarga con obtener_flujo(dias)."""
+    "organismo_con_pagos_tgn" o "etapa" (mismo patron que
+    concentracion_por_organismo). Si es None, se descarga con
+    obtener_flujo(dias)."""
     flujo = obtener_flujo(dias=dias) if df is None else df
+    flujo = flujo.copy()
     if flujo.empty:
         flujo["pago_tgn_detectado"] = pd.Series(dtype=bool)
         return flujo
 
-    flujo = flujo.copy()
-    flujo["pago_tgn_detectado"] = flujo["etapa"] == _ETAPA_CON_PAGO
+    flujo["pago_tgn_detectado"] = _pago_detectado(flujo)
     columnas = [
         "fecha", "organismo_contratante", "tipo_proceso_bora",
-        "proveedor_adjudicado", "cuit_proveedor", "etapa",
+        "proveedor_adjudicado", "cuit_proveedor", "etapa", "organismo_con_pagos_tgn",
         "pago_tgn_detectado", "fecha_snapshot",
     ]
     columnas = [c for c in columnas if c in flujo.columns]
@@ -67,7 +95,8 @@ def resumen_ejecucion_por_organismo(dias: int = 30, minimo_procesos: int = 2,
     con TGN nunca matchea (ver limitacion del cruce por organismo).
 
     df: para testear sin red, pasar un DataFrame ya con columnas
-    "organismo_contratante" y "etapa" (se le aplica tabla_ejecucion igual)."""
+    "organismo_contratante" y "organismo_con_pagos_tgn" o "etapa" (se le
+    aplica tabla_ejecucion igual)."""
     tabla = tabla_ejecucion(dias=dias, df=df)
     if tabla.empty:
         return tabla

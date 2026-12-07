@@ -20,4 +20,8 @@ def auditar_calidad(df: pd.DataFrame = None) -> pd.DataFrame:
             **{f"completitud_{c}": v for c, v in completitud.items()},
             "indice_completitud": round(sum(completitud.values()) / len(completitud), 3),
         })
+    if not filas:  # sin filas, sort_values tiraria KeyError por columna inexistente
+        return pd.DataFrame(columns=["organismo", "procesos",
+                                     *[f"completitud_{c}" for c in CAMPOS_CLAVE],
+                                     "indice_completitud"])
     return pd.DataFrame(filas).sort_values("indice_completitud")

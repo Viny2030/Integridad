@@ -1,4 +1,8 @@
+import math
+
+import pandas as pd
 from flask import Flask, jsonify, request
+from flask.json.provider import DefaultJSONProvider
 
 from fuentes.contratos_api import obtener_contratos
 from fuentes.normalizar import reporte_fusiones
@@ -14,7 +18,29 @@ from indicadores.accesibilidad import ficha_accesibilidad
 from indicadores.llamado_publicado import tabla_llamado_publicado, resumen_llamado_publicado_por_organismo
 from indicadores.ejecucion import tabla_ejecucion, resumen_ejecucion_por_organismo
 
+def _sin_nan(obj):
+    """NaN/inf/NaT -> None, recursivo. Los indicadores devuelven DataFrames
+    con faltantes (montos no parseables, dias sin llamado, etc.) y
+    json.dumps los escribe como NaN literal: JSON invalido, que JSON.parse
+    del navegador rechaza. NaT ademas hace fallar el encoder de Flask (500)."""
+    if isinstance(obj, dict):
+        return {k: _sin_nan(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sin_nan(v) for v in obj]
+    if isinstance(obj, float) and not math.isfinite(obj):
+        return None
+    if obj is pd.NaT:
+        return None
+    return obj
+
+
+class _ProveedorJSON(DefaultJSONProvider):
+    def dumps(self, obj, **kwargs):
+        return super().dumps(_sin_nan(obj), **kwargs)
+
+
 app = Flask(__name__)
+app.json = _ProveedorJSON(app)
 
 @app.route("/")
 def home():
@@ -88,7 +114,9 @@ def api_llamado_publicado():
 @app.route("/api/red_flags/llamado_publicado/organismo")
 def api_llamado_publicado_organismo():
     dias = request.args.get("dias", default=30, type=int)
-    return jsonify(resumen_llamado_publicado_por_organismo(dias=dias).to_dict(orient="records"))
+    ventana_llamado_extra = request.args.get("ventana_llamado_extra", default=60, type=int)
+    resumen = resumen_llamado_publicado_por_organismo(dias=dias, ventana_llamado_extra=ventana_llamado_extra)
+    return jsonify(resumen.to_dict(orient="records"))
 
 @app.route("/api/ejecucion")
 def api_ejecucion():

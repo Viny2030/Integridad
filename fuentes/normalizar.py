@@ -38,6 +38,11 @@ def clave_organismo(nombre: str) -> str:
 
 def _elegir_canonico(serie: pd.Series) -> str:
     conteos = serie.value_counts()
+    if conteos.empty:
+        # grupo cuyos nombres son todos nulos (clave SIN_ORGANISMO): value_counts
+        # descarta los NaN y min() sobre una lista vacia tiraba ValueError,
+        # tumbando cualquier indicador con una sola fila sin organismo.
+        return "SIN_ORGANISMO"
     maximo = conteos.max()
     candidatos = conteos[conteos == maximo].index.tolist()
     # entre los empatados en frecuencia, preferir el mas corto (menos texto de listado pegado)
@@ -46,6 +51,12 @@ def _elegir_canonico(serie: pd.Series) -> str:
 
 def mapear_organismos(df: pd.DataFrame, columna: str = "organismo_contratante") -> pd.DataFrame:
     df = df.copy()
+    if df.empty:
+        # groupby().agg() sobre un DataFrame vacio devuelve un DataFrame en vez
+        # de una Series segun las columnas presentes, y la asignacion falla.
+        df["organismo_clave"] = pd.Series(dtype=object)
+        df["organismo_canonico"] = pd.Series(dtype=object)
+        return df
     df["organismo_clave"] = df[columna].apply(clave_organismo)
     canon = df.groupby("organismo_clave")[columna].agg(_elegir_canonico)
     df["organismo_canonico"] = df["organismo_clave"].map(canon)

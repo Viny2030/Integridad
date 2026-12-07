@@ -1,17 +1,19 @@
 import pandas as pd
 from fuentes.contratos_api import obtener_contratos
-from fuentes.normalizar import mapear_organismos
+from fuentes.normalizar import mapear_organismos, _sin_acentos
 
 
 def _clasificar_tipo(texto: str) -> str:
     if not isinstance(texto, str):
         return "sin_clasificar"
-    t = texto.lower()
+    # sin acentos: la fuente mezcla variantes ("Licitacion Pública"), que con
+    # la comparacion literal caian en sin_clasificar.
+    t = _sin_acentos(texto).lower()
     if "directa" in t:
         return "directa"
-    if "licitacion publica" in t or "licitación pública" in t:
+    if "licitacion publica" in t:
         return "abierta"
-    if "licitacion privada" in t or "licitación privada" in t:
+    if "licitacion privada" in t:
         return "privada"
     if "subasta" in t:
         return "subasta"
@@ -26,7 +28,8 @@ def _flags_independientes(indicadores) -> list:
     if not isinstance(indicadores, str):
         return []
     partes = [p.strip() for p in indicadores.split("|")]
-    return [p for p in partes if (p.startswith("⚠️") or p.startswith("🚫")) and "directa" not in p.lower()]
+    # "⚠" sin el selector de variante U+FE0F: matchea tanto "⚠️" como "⚠" a secas.
+    return [p for p in partes if (p.startswith("⚠") or p.startswith("🚫")) and "directa" not in p.lower()]
 
 
 def tabla_red_flags(df: pd.DataFrame = None) -> pd.DataFrame:

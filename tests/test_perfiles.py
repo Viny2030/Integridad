@@ -50,3 +50,15 @@ def test_perfil_por_proveedor_sin_filas_da_dataframe_vacio():
     df = pd.DataFrame(columns=["organismo_contratante", "cuit_proveedor", "proveedor_adjudicado", "monto_limpio"])
     resultado = perfil_por_proveedor(df)
     assert resultado.empty
+
+
+def test_monto_promedio_ignora_montos_faltantes():
+    # sum() ignora el NaN; el promedio tiene que dividir solo por los montos conocidos.
+    df = pd.DataFrame([
+        _fila("A", "1", "Prov1", 100),
+        _fila("A", "2", "Prov2", None),
+    ])
+    fila = perfil_por_organismo(df).iloc[0]
+    assert fila["cantidad_adjudicaciones"] == 2
+    assert fila["adjudicaciones_con_monto"] == 1
+    assert fila["monto_promedio"] == 100

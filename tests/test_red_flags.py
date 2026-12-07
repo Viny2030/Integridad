@@ -63,3 +63,13 @@ def test_tabla_red_flags_no_rompe_con_organismo_vacio():
     df = pd.DataFrame(columns=["organismo_contratante", "tipo_proceso_bora", "indicadores_riesgo"])
     resultado = tabla_red_flags(df)
     assert resultado.empty
+
+
+def test_clasificar_tipo_tolera_acentos_mezclados():
+    assert _clasificar_tipo("Licitacion Pública 3/26") == "abierta"
+    assert _clasificar_tipo("Licitación Publica 3/26") == "abierta"
+    assert _clasificar_tipo("LICITACIÓN PRIVADA 1/26") == "privada"
+
+
+def test_flags_independientes_reconoce_advertencia_sin_selector_de_variante():
+    assert _flags_independientes("⚠ Precio alto | ⚠️ Otro") == ["⚠ Precio alto", "⚠️ Otro"]

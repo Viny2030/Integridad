@@ -51,6 +51,16 @@ def obtener_datos_dia(fecha: str = None) -> dict:
     return resp.json()
 
 
+def _ultimos_dias(dias: int) -> list:
+    """Los ultimos `dias` snapshots disponibles. dias <= 0 devuelve lista
+    vacia: sin este guard, lista[-0:] es la lista ENTERA (todos los snapshots
+    historicos, una request HTTP por dia), y `dias` llega directo del query
+    string de los endpoints."""
+    if dias <= 0:
+        return []
+    return obtener_dias_disponibles()[-dias:]
+
+
 def _concatenar_clave(dias: list, clave: str) -> pd.DataFrame:
     filas = []
     for fecha in dias:
@@ -65,7 +75,7 @@ def _concatenar_clave(dias: list, clave: str) -> pd.DataFrame:
 def obtener_licitaciones_bora(dias: int = 30) -> pd.DataFrame:
     """Concatena bora_licitaciones de los ultimos `dias` snapshots disponibles.
     Trae fecha_publicacion, organismo, tipo_proceso, categoria, aviso_id."""
-    disponibles = obtener_dias_disponibles()[-dias:]
+    disponibles = _ultimos_dias(dias)
     return _concatenar_clave(disponibles, "bora_licitaciones")
 
 
@@ -74,7 +84,7 @@ def obtener_adjudicaciones_bora(dias: int = 30) -> pd.DataFrame:
     Trae fecha_publicacion, organismo_contratante, tipo_proceso, proveedor_adjudicado,
     cuit_proveedor, monto_adjudicado (string, sin limpiar -- no es el mismo formato
     que limpiar_monto() de contratos_api.py, no reusar esa funcion sin revisarla)."""
-    disponibles = obtener_dias_disponibles()[-dias:]
+    disponibles = _ultimos_dias(dias)
     return _concatenar_clave(disponibles, "bora_adjudicaciones")
 
 
@@ -98,5 +108,5 @@ def obtener_flujo(dias: int = 30) -> pd.DataFrame:
     contrato puntual -- da una precision falsa. Lo unico confiable de esta
     columna es el booleano "hubo o no algun pago TGN detectado para el
     organismo en la ventana", que es lo que expone indicadores/ejecucion.py."""
-    disponibles = obtener_dias_disponibles()[-dias:]
+    disponibles = _ultimos_dias(dias)
     return _concatenar_clave(disponibles, "flujo")

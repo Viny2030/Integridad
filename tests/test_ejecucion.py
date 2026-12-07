@@ -42,6 +42,34 @@ def test_tabla_no_modifica_el_dataframe_de_entrada():
     assert "pago_tgn_detectado" not in df.columns
 
 
+def test_tabla_vacia_no_modifica_el_dataframe_de_entrada():
+    df = pd.DataFrame()
+    tabla_ejecucion(df=df)
+    assert "pago_tgn_detectado" not in df.columns
+
+
+def test_pago_se_lee_de_organismo_con_pagos_aunque_etapa_diga_sin_cuit():
+    # Caso real (2026-12-07): en origen etapa prioriza "SIN CUIT EXTRAIDO"
+    # sobre el pago, pero el organismo SI tiene pagos TGN.
+    df = pd.DataFrame([
+        {**_fila("A", "⚠️ SIN CUIT EXTRAÍDO"), "organismo_con_pagos_tgn": "✅ SÍ"},
+        {**_fila("A", "✅ ADJUDICADO (sin pago aún)"), "organismo_con_pagos_tgn": "❌ NO"},
+        {**_fila("A", _ETAPA_CON_PAGO), "organismo_con_pagos_tgn": "✅ SÍ"},
+    ])
+    resultado = tabla_ejecucion(df=df)
+    assert resultado["pago_tgn_detectado"].tolist() == [True, False, True]
+
+
+def test_organismo_con_pagos_tolera_variantes_sin_emoji_ni_acento():
+    df = pd.DataFrame([
+        {**_fila("A", _ETAPA_SIN_PAGO), "organismo_con_pagos_tgn": "SI"},
+        {**_fila("A", _ETAPA_SIN_PAGO), "organismo_con_pagos_tgn": "sí"},
+        {**_fila("A", _ETAPA_SIN_PAGO), "organismo_con_pagos_tgn": None},
+    ])
+    resultado = tabla_ejecucion(df=df)
+    assert resultado["pago_tgn_detectado"].tolist() == [True, True, False]
+
+
 def test_resumen_excluye_organismos_bajo_el_minimo_de_procesos():
     df = pd.DataFrame([_fila("A", _ETAPA_CON_PAGO)])  # 1 < minimo 2
     resultado = resumen_ejecucion_por_organismo(df=df, minimo_procesos=2)

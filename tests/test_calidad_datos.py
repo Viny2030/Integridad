@@ -55,3 +55,9 @@ def test_ordena_de_peor_a_mejor_completitud():
     resultado = auditar_calidad(df)
     assert resultado.iloc[0]["organismo"] == "PEOR"
     assert resultado.iloc[-1]["organismo"] == "MEJOR"
+
+
+def test_dataframe_vacio_no_explota():
+    resultado = auditar_calidad(pd.DataFrame(columns=["organismo_contratante"] + CAMPOS_CLAVE))
+    assert resultado.empty
+    assert "indice_completitud" in resultado.columns
