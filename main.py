@@ -46,7 +46,7 @@ app.json = _ProveedorJSON(app)
 
 @app.route("/")
 def home():
-    return "integridad. - Fase 1 activa"
+    return "integridad. - Fases 0, 1 y 3 activas, Fase 2 parcial; indicadores iMonitor sobre COMPR.AR en /api/onc/metodologia"
 
 @app.route("/api/perfiles/organismo")
 def api_perfil_organismo():

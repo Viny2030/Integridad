@@ -1,0 +1,77 @@
+from datetime import date
+
+import pytest
+
+from tareas import registrar_esquemas as re_
+
+
+def test_firma_no_depende_del_orden_de_las_claves():
+    assert re_.firma({"a": 1, "b": [1, 2]}) == re_.firma({"b": [1, 2], "a": 1})
+    assert re_.firma({"a": 1}) != re_.firma({"a": 2})
+    assert len(re_.firma({})) == 16
+
+
+def test_leer_registro_inexistente_devuelve_lista_vacia(tmp_path):
+    assert re_.leer_registro(str(tmp_path / "no_existe.jsonl")) == []
+
+
+def test_main_registra_ok_y_fallas_sin_frenar_las_demas(tmp_path, monkeypatch):
+    def caida():
+        raise RuntimeError("HTTP 503")
+    monkeypatch.setattr(re_, "FUENTES", {"buena": lambda: {"columnas": ["x"]}, "caida": caida})
+    ruta = str(tmp_path / "sub" / "registro.jsonl")
+
+    re_.main(ruta)
+
+    filas = {r["fuente"]: r for r in re_.leer_registro(ruta)}
+    hoy = date.today().isoformat()
+    assert filas["buena"]["ok"] is True and filas["buena"]["fecha"] == hoy
+    assert filas["buena"]["firma"] == re_.firma({"columnas": ["x"]})
+    assert filas["caida"]["ok"] is False and filas["caida"]["firma"] is None
+    assert "503" in filas["caida"]["detalle"]
+
+
+def test_main_no_repite_fuentes_ya_registradas_ok_hoy_pero_reintenta_las_fallidas(tmp_path, monkeypatch):
+    llamadas = []
+    estado = {"caida_ok": False}
+
+    def buena():
+        llamadas.append("buena")
+        return {"v": 1}
+
+    def a_veces():
+        llamadas.append("a_veces")
+        if not estado["caida_ok"]:
+            raise RuntimeError("timeout")
+        return {"v": 2}
+
+    monkeypatch.setattr(re_, "FUENTES", {"buena": buena, "a_veces": a_veces})
+    ruta = str(tmp_path / "registro.jsonl")
+
+    re_.main(ruta)
+    estado["caida_ok"] = True
+    re_.main(ruta)
+
+    assert llamadas == ["buena", "a_veces", "a_veces"]
+    registros = re_.leer_registro(ruta)
+    assert [(r["fuente"], r["ok"]) for r in registros] == [("buena", True), ("a_veces", False), ("a_veces", True)]
+
+
+def test_esquema_comprar_salta_los_dias_vacios(monkeypatch):
+    dias = {"2026-12-05": {"fecha": "2026-12-05", "comprar": [{"a": 1, "b": 2}], "tgn": []},
+            "2026-12-06": {"fecha": "2026-12-06", "comprar": [], "tgn": []}}  # sabado: snapshot vacio
+    monkeypatch.setattr(re_.comprar, "obtener_dias_disponibles", lambda: list(dias))
+    monkeypatch.setattr(re_.comprar, "obtener_datos_dia", lambda f: dias[f])
+
+    r = re_.esquema_comprar()
+
+    assert r["dia_observado"] == "2026-12-05"
+    assert r["claves"] == ["comprar", "fecha", "tgn"]
+    assert r["columnas"] == {"comprar": ["a", "b"]}  # una lista vacia no aporta columnas
+
+
+def test_esquema_comprar_sin_filas_falla(monkeypatch):
+    monkeypatch.setattr(re_.comprar, "obtener_dias_disponibles", lambda: ["2026-12-06"])
+    monkeypatch.setattr(re_.comprar, "obtener_datos_dia", lambda f: {"comprar": []})
+    with pytest.raises(RuntimeError):
+        re_.esquema_comprar()

@@ -12,7 +12,10 @@ Todo dato externo se consume SOLO LECTURA, via API publica o scraping propio.
 - Fase 0: perfiles.py + calidad_datos.py (sin scraper nuevo, usa API de contratos.)
 - Fase 1: red_flags.py basico (parsing sobre texto BORA ya existente)
 - Fase 2: ejecucion.py (resuelta parcialmente -- ver nota abajo, no requirio scraper nuevo)
-- Fase 3: join_proceso.py + red_flags.py completo (requiere scraper/join nuevo)
+- Fase 3: join_proceso.py + llamado_publicado.py (join licitacion-adjudicacion
+  sobre el snapshot de comprar.; rutas `/api/red_flags/llamado_publicado` y
+  `/api/red_flags/llamado_publicado/organismo`). Oferente unico sigue
+  bloqueado (ver "Indicadores bloqueados").
 
 ## Fase 2 (ejecucion.py) -- resuelta parcialmente, 2026-12-06
 El README la daba como bloqueada por necesitar un scraper nuevo, pero el
