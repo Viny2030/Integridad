@@ -94,6 +94,32 @@ def test_calcular_end_to_end():
     assert fila["indice_integridad"] == round(disponibles.mean(), 1)
 
 
+def test_calcular_suma_otras_monedas_convertidas_a_pesos():
+    from fuentes.bcra_cambio import convertir_a_pesos
+    conv = pd.DataFrame([_conv("P0"), _conv("P1")])
+    adj = pd.DataFrame([_adj("P0", "30-71443898-7", 100.0)]
+                       + [_adj("P0", "30-71443898-7", 2.0, moneda="Dolar Estadounidense")]
+                       + [_adj("P1", "30-71215475-2", 100.0) for _ in range(4)])
+    cot = pd.DataFrame({"codigo": ["USD"], "fecha": [pd.Timestamp("2026-03-31")], "tipo_cambio": [1000.0]})
+    r = oi.calcular(conv, convertir_a_pesos(adj, cot))
+    p = r["procesos"].set_index("numero_procedimiento")
+    assert p.loc["P0", "monto_adjudicado_ars"] == 2100.0   # 100 + 2 USD * 1000
+    # gasto del comprador: 2100 + 400 = 2500; el proveedor de P0 se lleva 2100
+    assert p.loc["P0", "ind_participacion_proveedor"] == round(100 * (1 - 2100 / 2500), 1)
+    assert r["conversion_moneda"]["Dolar Estadounidense"] == {"filas": 1, "convertidas_a_pesos": 1}
+
+
+def test_benford_usa_la_cifra_en_su_moneda_original():
+    """30 montos en dolares que empiezan todos con 9 (USD 9.000-9.870): Benford
+    mira la cifra escrita, no monto_ars, asi que entran aunque no se hayan
+    podido convertir (monto_ars NaN) y dan bandera roja."""
+    adj = oi._preparar_adjudicaciones(pd.DataFrame(
+        [_adj(f"P{i}", "30-71443898-7", 9000.0 + 30 * i, moneda="Dolar Estadounidense") for i in range(30)]))
+    assert adj["monto_ars"].isna().all()
+    b = oi._benford_compradores(adj)
+    assert b.loc[0, "montos_analizados"] == 30 and b.loc[0, "ind_benford"] == 0
+
+
 def test_minimo_legal_si_esta_cargado_fuerza_cero(monkeypatch):
     monkeypatch.setitem(oi.PLAZOS_MINIMOS_LEGALES, "licitacion publica", 20)
     conv = pd.DataFrame([_conv("P1", pub="2026-03-02", ape="2026-03-16")])  # 10 dias habiles < 20

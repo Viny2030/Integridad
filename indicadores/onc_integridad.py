@@ -142,11 +142,17 @@ def _puntaje_por_cuantiles(valores: pd.Series, grupos: pd.Series, cuantiles: tup
 
 
 def _benford_compradores(adj: pd.DataFrame) -> pd.DataFrame:
-    """Ind. 7 por UOC (clave nro_saf|nro_uoc), sobre montos en pesos. Regla
-    compartida con indicadores/benford.py: alerta solo si el desvio es
-    significativo (chi-cuadrado) Y relevante (MAD de Nigrini)."""
-    ars = adj[(adj["moneda"] == "Peso Argentino") & adj["monto"].notna()]
-    digitos = ars.assign(d=ars["monto"].map(_primer_digito)).dropna(subset=["d"])
+    """Ind. 7 por UOC (clave nro_saf|nro_uoc). Regla compartida con
+    indicadores/benford.py: alerta solo si el desvio es significativo
+    (chi-cuadrado) Y relevante (MAD de Nigrini).
+
+    Usa el monto en su MONEDA ORIGINAL, no el convertido a pesos: Benford mira
+    la cifra que se escribio (un precio fijado justo debajo de USD 10.000
+    empieza con 9; multiplicado por el tipo de cambio del dia ese patron se
+    pierde). Mezclar monedas no sesga la prueba porque la ley de Benford es
+    invariante a cambios de escala."""
+    montos = adj[adj["monto"].notna()]
+    digitos = montos.assign(d=montos["monto"].map(_primer_digito)).dropna(subset=["d"])
     filas = []
     for comprador, g in digitos.groupby("comprador"):
         n = len(g)
@@ -165,14 +171,16 @@ def _benford_compradores(adj: pd.DataFrame) -> pd.DataFrame:
 
 def _participacion_proveedor(adj: pd.DataFrame) -> pd.DataFrame:
     """Ind. 8: participacion de cada proveedor en el gasto anual de cada UOC.
-    Puntaje continuo 100*(1 - participacion), como en la tabla 2. Solo pesos
-    (sin tipo de cambio cargado, las filas en otra moneda quedan fuera) y solo
+    Puntaje continuo 100*(1 - participacion), como en la tabla 2. Sobre
+    monto_ars (otras monedas convertidas al tipo de cambio BCRA de la fecha de
+    adjudicacion; las que no se pudieron convertir quedan fuera) y solo
     compradores con al menos MINIMO_ADJUDICACIONES_COMPRADOR adjudicaciones
     en el ejercicio."""
-    ars = adj[(adj["moneda"] == "Peso Argentino") & adj["monto"].notna() & adj["cuit_clave"].notna()]
+    ars = adj[adj["monto_ars"].notna() & adj["cuit_clave"].notna()]
     claves = ["comprador", "ejercicio"]
-    por_prov = ars.groupby(claves + ["cuit_clave"])["monto"].sum().rename("monto_proveedor").reset_index()
-    totales = ars.groupby(claves).agg(total_comprador=("monto", "sum"), adjudicaciones=("monto", "size")).reset_index()
+    por_prov = ars.groupby(claves + ["cuit_clave"])["monto_ars"].sum().rename("monto_proveedor").reset_index()
+    totales = ars.groupby(claves).agg(total_comprador=("monto_ars", "sum"),
+                                      adjudicaciones=("monto_ars", "size")).reset_index()
     out = por_prov.merge(totales, on=claves)
     out = out[(out["adjudicaciones"] >= MINIMO_ADJUDICACIONES_COMPRADOR) & (out["total_comprador"] > 0)].copy()
     out["participacion"] = out["monto_proveedor"] / out["total_comprador"]
@@ -202,6 +210,8 @@ def _mercados_distintos(adj: pd.DataFrame) -> tuple:
 
 def _preparar_adjudicaciones(adj: pd.DataFrame) -> pd.DataFrame:
     adj = adj.copy()
+    if "monto_ars" not in adj:  # sin cotizaciones (convertir_a_pesos no corrio): solo pesos
+        adj["monto_ars"] = adj["monto"].where(adj["moneda"] == "Peso Argentino")
     adj["comprador"] = adj["nro_saf"].astype(str) + "|" + adj["nro_uoc"].astype(str)
     # 11 digitos -> clave; formatos raros (ej. 9 caracteres, proveedores del exterior) se dejan tal cual
     norm = adj["cuit"].map(lambda c: _norm_cuit(c) if isinstance(c, str) else None)
@@ -259,7 +269,7 @@ def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
         ["numero_procedimiento", "tipo_documento"]).size().unstack(fill_value=0)
     conv["ampliaciones"] = conv["numero_procedimiento"].map(mods.get("Ampliación", pd.Series(dtype=int))).fillna(0).astype(int)
     conv["prorrogas"] = conv["numero_procedimiento"].map(mods.get("Prórroga", pd.Series(dtype=int))).fillna(0).astype(int)
-    monto_ars = adj[adj["moneda"] == "Peso Argentino"].groupby("numero_procedimiento")["monto"].sum(min_count=1)
+    monto_ars = adj.groupby("numero_procedimiento")["monto_ars"].sum(min_count=1)
     conv["monto_adjudicado_ars"] = conv["numero_procedimiento"].map(monto_ars)
 
     # indice compuesto
@@ -277,7 +287,16 @@ def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
         "benford_compradores": benford.sort_values(["ind_benford", "mad"], ascending=[True, False]),
         "umbrales": {"plazo_publicacion_dias_habiles": umbral_pub, "plazo_decision_dias_habiles": umbral_dec,
                      "mercados_distintos_rubros_por_proceso": umbral_merc},
+        "conversion_moneda": _resumen_conversion(adj),
     }
+
+
+def _resumen_conversion(adj: pd.DataFrame) -> dict:
+    """Por moneda: filas con monto y cuantas quedaron con monto_ars."""
+    con_monto = adj[adj["monto"].notna()]
+    g = con_monto.groupby("moneda")
+    return {moneda: {"filas": int(n), "convertidas_a_pesos": int(c)}
+            for moneda, n, c in zip(g.size().index, g.size().values, g["monto_ars"].count().values)}
 
 
 def resumen_por_organismo(procesos: pd.DataFrame, minimo_procesos: int = 30) -> pd.DataFrame:
@@ -301,13 +320,23 @@ _cache_calculo = {}
 
 def obtener_resultado(forzar: bool = False) -> dict:
     """calcular() tarda ~12 s sobre todo COMPR.AR: se cachea en memoria y se
-    recalcula solo si cambian los CSV locales (o con forzar=True)."""
+    recalcula solo si cambian los CSV locales de la ONC o del BCRA (o con
+    forzar=True). Si el BCRA no responde y no hay cotizaciones en cache, se
+    calcula igual solo con pesos y metodologia() lo informa."""
     import os
-    from fuentes import onc_comprar
+    from fuentes import onc_comprar, bcra_cambio
     rutas = [onc_comprar._ruta_local(n) for n in ("convocatorias", "adjudicaciones")]
-    clave = tuple(os.path.getmtime(r) for r in rutas)
+    try:
+        cotizaciones, error_bcra = bcra_cambio.obtener_cotizaciones(), None
+    except Exception as e:  # requests, JSON o CSV de cache roto: degradar, no tirar la ruta
+        cotizaciones, error_bcra = None, f"{type(e).__name__}: {e}"[:200]
+    clave = tuple(os.path.getmtime(r) for r in rutas) + bcra_cambio.mtime_cache() + (error_bcra is None,)
     if forzar or _cache_calculo.get("clave") != clave:
-        resultado = calcular(onc_comprar.obtener_convocatorias(), onc_comprar.obtener_adjudicaciones())
+        adj = onc_comprar.obtener_adjudicaciones()
+        if cotizaciones is not None:
+            adj = bcra_cambio.convertir_a_pesos(adj, cotizaciones)
+        resultado = calcular(onc_comprar.obtener_convocatorias(), adj)
+        resultado["error_tipo_cambio"] = error_bcra
         _cache_calculo.update(clave=clave, resultado=resultado)
     return _cache_calculo["resultado"]
 
@@ -322,6 +351,15 @@ def metodologia(resultado: dict) -> dict:
                   "de los indicadores disponibles (0-100, 100 = mayor integridad). Un 0 es una bandera "
                   "para revisar, no una prueba.",
         "dias_habiles": "lunes a viernes, sin restar feriados (no hay calendario cargado)",
+        "monedas": {
+            "criterio": "montos en otra moneda pasados a pesos con el tipo de cambio del BCRA "
+                        "(API Estadisticas Cambiarias, tipoCotizacion) de la fecha de adjudicacion, o la "
+                        "ultima cotizacion anterior de hasta 7 dias. Participacion del proveedor y "
+                        "monto_adjudicado_ars usan el monto en pesos; Benford usa la cifra en su moneda "
+                        "original (invariante a la escala).",
+            "filas_por_moneda": resultado.get("conversion_moneda", {}),
+            "error_tipo_cambio": resultado.get("error_tipo_cambio"),
+        },
         "procesos_evaluados": int(len(p)),
         "disponibilidad_por_indicador_pct": {c: round(float(p[c].notna().mean() * 100), 1) for c in INDICADORES},
         "umbrales_calculados": resultado["umbrales"],

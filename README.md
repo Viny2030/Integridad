@@ -99,7 +99,7 @@ Fuente: datos abiertos de COMPR.AR de la Oficina Nacional de Contrataciones
 `indicadores/onc_integridad.py` calcula, en la escala 0/50/100 de iMonitor:
 tipo de procedimiento (3), plazo de publicacion (4), plazo de decision (5),
 Benford por unidad compradora (7), participacion del proveedor en el gasto
-del comprador (8) y mercados distintos (9); `indice_integridad` es el
+del comprador (8, con otras monedas pasadas a pesos, ver abajo) y mercados distintos (9); `indice_integridad` es el
 promedio simple de los disponibles. Plazos en dias habiles (lunes a viernes,
 sin feriados). Umbrales: estadisticos por tipo de procedimiento; los minimos
 legales del Reglamento (Dec. 1030/2016, arts. 46/47) quedan como parametro
@@ -122,3 +122,18 @@ vigente (`indicadores/benford.py`, compartida por ONC y contratos.) exige
 ambas cosas: rojo si chi2 > 20.09 (p<0.01) y MAD > 0.015; leve si chi2 >
 15.51 (p<0.05) y MAD > 0.012. Con datos conformes, falsos rojos <= 1.5% para
 cualquier n. Detalle por comprador en `/api/onc/benford`.
+
+### Montos en otra moneda: tipo de cambio BCRA (2026-12-09)
+El 4,5% de las adjudicaciones de COMPR.AR esta en dolares, euros, libras o
+francos suizos. `fuentes/bcra_cambio.py` baja la serie diaria de la API
+publica del BCRA (Estadisticas Cambiarias v1.0, `tipoCotizacion` = pesos por
+unidad; cache en `data/raw/bcra/`) y convierte al tipo de cambio de la fecha
+de adjudicacion, o la ultima cotizacion anterior de hasta 7 dias (fines de
+semana, feriados). Sin fecha o sin cotizacion, la fila queda sin convertir:
+hoy 11 de 9.501. La participacion del proveedor (ind. 8) y
+`monto_adjudicado_ars` usan el monto en pesos. Benford (ind. 7) usa la cifra
+en su moneda original: es el numero que alguien escribio, y al multiplicarlo
+por el tipo de cambio del dia el patron de digitos se pierde (la ley es
+invariante a la escala, asi que mezclar monedas no la sesga). Si el BCRA no
+responde, se calcula solo con pesos y `/api/onc/metodologia` lo informa en
+`monedas.error_tipo_cambio`.
