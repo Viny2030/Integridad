@@ -62,6 +62,8 @@ MINIMO_MONTOS_BENFORD = 30            # ind. 7 (mismo criterio que indicadores/b
 
 INDICADORES = ["ind_tipo_procedimiento", "ind_plazo_publicacion", "ind_plazo_decision",
                "ind_benford", "ind_participacion_proveedor", "ind_mercados_distintos"]
+INDICADORES_POR_CUANTILES = ["ind_plazo_publicacion", "ind_plazo_decision", "ind_mercados_distintos"]
+UMBRAL_ROJA_CUANTILES = 25  # mas de la mitad del bloque de empates dentro del corte rojo
 
 NO_DISPONIBLES = {
     "1 single bidding (un solo oferente)": "COMPR.AR no publica la cantidad de ofertas por proceso.",
@@ -118,9 +120,36 @@ def dias_habiles(desde: pd.Series, hasta: pd.Series, feriados=None) -> pd.Series
     return resultado.where(resultado >= 0)
 
 
+def _puntaje_cola(antes: pd.Series, hasta: pd.Series, rojo: float, leve: float) -> pd.Series:
+    """Puntaje de una cola con reparto proporcional de empates.
+
+    antes/hasta: proporcion del grupo estrictamente mas extrema que el valor, y
+    esa proporcion mas la de los empatados con el. El bloque de empatados ocupa
+    el tramo (antes, hasta] de la distribucion; la fraccion de ese tramo que cae
+    dentro del corte rojo (o leve) es la parte de la bandera que le corresponde:
+    puntaje = 100 - 50*f_leve - 50*f_rojo. Un bloque entero dentro del corte da
+    0 (o 50) como antes; el bloque partido por el corte recibe un valor
+    intermedio."""
+    ancho = hasta - antes
+    f_rojo = ((rojo - antes) / ancho).clip(0, 1)
+    f_leve = ((leve - antes) / ancho).clip(0, 1)
+    return 100 - 50 * f_leve - 50 * f_rojo
+
+
 def _puntaje_por_cuantiles(valores: pd.Series, grupos: pd.Series, cuantiles: tuple, cola: str) -> tuple:
-    """Puntua 0/50/100 segun la posicion del valor dentro de su grupo.
-    cola: "inferior", "superior" o "ambas". Devuelve (puntajes, umbrales por grupo)."""
+    """Puntua 0-100 segun la posicion del valor dentro de su grupo (cuantiles
+    = (proporcion roja, proporcion leve o roja) de cada cola).
+    cola: "inferior", "superior" o "ambas". Devuelve (puntajes, umbrales por grupo).
+
+    Empates: los plazos son dias habiles enteros, con bloques de miles de
+    procesos en un mismo valor. Cualquier corte duro (v < percentil, v <=
+    percentil o rango medio) mete o saca el bloque entero, y un cambio minimo
+    en los datos (sumar el calendario de feriados) movia el rojo de
+    contratacion directa de 9,2% a 5,0% de los procesos. Por eso el bloque que
+    queda partido por el corte recibe la parte proporcional de la bandera
+    (_puntaje_cola): la masa roja es exactamente la proporcion pedida y el
+    puntaje varia de forma continua con los datos. Solo el bloque del corte
+    tiene puntaje intermedio; los demas siguen en 0, 50 o 100."""
     rojo, leve = cuantiles
     puntaje = pd.Series(np.nan, index=valores.index)
     umbrales = {}
@@ -128,22 +157,25 @@ def _puntaje_por_cuantiles(valores: pd.Series, grupos: pd.Series, cuantiles: tup
         v = valores.loc[idx].dropna()
         if v.empty or grupo == "":  # sin tipo de procedimiento: no hay grupo contra el cual comparar
             continue
-        q = v.quantile([rojo, leve, 1 - leve, 1 - rojo])
-        bajo_rojo, bajo_leve, alto_leve, alto_rojo = q.tolist()
-        umbrales[grupo] = {"n": int(len(v))}
-        p = pd.Series(100.0, index=v.index)
-        # Comparacion ESTRICTA contra el percentil: los plazos son dias enteros
-        # con muchos empates justo en el percentil, y con <= el 10% "rojo"
-        # llegaba a 20% de los procesos. Estricto garantiza <= 10%.
+        n = len(v)
+        conteo = v.value_counts().sort_index()
+        hasta_inclusive = conteo.cumsum() / n        # P(X <= v)
+        hasta_exclusive = hasta_inclusive - conteo / n  # P(X < v)
+        p_inf = _puntaje_cola(v.map(hasta_exclusive), v.map(hasta_inclusive), rojo, leve)
+        p_sup = _puntaje_cola(1 - v.map(hasta_inclusive), 1 - v.map(hasta_exclusive), rojo, leve)
+        p = {"inferior": p_inf, "superior": p_sup, "ambas": np.minimum(p_inf, p_sup)}[cola]
+        puntaje.loc[v.index] = p.round(1)
+
+        umbrales[grupo] = {"n": int(n)}
+        q = v.quantile([rojo, leve, 1 - leve, 1 - rojo]).tolist()
         if cola in ("inferior", "ambas"):
-            p[v < bajo_leve] = 50
-            p[v < bajo_rojo] = 0
-            umbrales[grupo].update({"rojo_menor_a": bajo_rojo, "leve_menor_a": bajo_leve})
+            umbrales[grupo].update({"percentil_rojo": q[0], "percentil_leve": q[1]})
         if cola in ("superior", "ambas"):
-            p[(v > alto_leve) & (p > 50)] = 50
-            p[v > alto_rojo] = 0
-            umbrales[grupo].update({"leve_mayor_a": alto_leve, "rojo_mayor_a": alto_rojo})
-        puntaje.loc[v.index] = p
+            umbrales[grupo].update({"percentil_leve_superior": q[2], "percentil_rojo_superior": q[3]})
+        # valores con puntaje intermedio (bloques partidos por un corte)
+        por_valor = p.groupby(v).first()
+        parciales = por_valor[(por_valor % 50 != 0)]
+        umbrales[grupo]["puntaje_parcial"] = {float(k): round(float(s), 1) for k, s in parciales.items()}
     return puntaje, umbrales
 
 
@@ -305,6 +337,17 @@ def _resumen_conversion(adj: pd.DataFrame) -> dict:
             for moneda, n, c in zip(g.size().index, g.size().values, g["monto_ars"].count().values)}
 
 
+def bandera_roja(procesos: pd.DataFrame) -> pd.DataFrame:
+    """True donde el indicador marca riesgo. En los indicadores por cuantiles un
+    bloque de empates partido por el corte recibe puntaje intermedio
+    (_puntaje_por_cuantiles): cuenta como bandera roja si mas de la mitad del
+    bloque cae en el rojo (puntaje < 25). En los demas, solo el 0."""
+    roja = procesos[INDICADORES] == 0
+    for c in INDICADORES_POR_CUANTILES:
+        roja[c] = procesos[c] < UMBRAL_ROJA_CUANTILES
+    return roja
+
+
 def resumen_por_organismo(procesos: pd.DataFrame, minimo_procesos: int = 30) -> pd.DataFrame:
     """Promedio por SAF del indice y de cada indicador. Excluye organismos con
     menos de `minimo_procesos`: con pocos procesos un promedio bajo es ruido y
@@ -315,7 +358,7 @@ def resumen_por_organismo(procesos: pd.DataFrame, minimo_procesos: int = 30) -> 
     r = g[INDICADORES + ["indice_integridad"]].mean().round(1)
     r.insert(0, "procesos", g.size())
     r["pct_procesos_con_alguna_bandera_roja"] = (
-        (procesos[INDICADORES] == 0).any(axis=1).groupby([procesos["nro_saf"], procesos["saf"]]).mean() * 100
+        bandera_roja(procesos).any(axis=1).groupby([procesos["nro_saf"], procesos["saf"]]).mean() * 100
     ).round(1)
     r = r[r["procesos"] >= minimo_procesos]
     return r.reset_index().sort_values("indice_integridad")
@@ -381,6 +424,10 @@ def metodologia(resultado: dict) -> dict:
             "cuantiles_plazo_publicacion": CUANTILES_PLAZO_PUBLICACION,
             "cuantiles_plazo_decision": CUANTILES_PLAZO_DECISION,
             "cuantiles_mercados_distintos": CUANTILES_MERCADOS_DISTINTOS,
+            "empates_en_el_corte": "el bloque de valores empatados que queda partido por un corte recibe la "
+                                   "parte proporcional de la bandera (puntaje intermedio); la masa roja de cada "
+                                   "cola es exactamente el cuantil pedido. Bandera roja en estos indicadores: "
+                                   f"puntaje < {UMBRAL_ROJA_CUANTILES}",
             "minimo_adjudicaciones_comprador": MINIMO_ADJUDICACIONES_COMPRADOR,
             "minimo_procesos_proveedor": MINIMO_PROCESOS_PROVEEDOR,
             "minimo_montos_benford": MINIMO_MONTOS_BENFORD,

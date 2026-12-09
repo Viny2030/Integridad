@@ -40,11 +40,42 @@ def test_dias_habiles_resta_los_feriados_del_calendario():
     assert r.iloc[1] == 3     # lun 7 -> lun 14: mie 9, jue 10, vie 11
 
 
-def test_cuantiles_estrictos_no_inflan_la_bandera_con_empates():
+def test_empates_no_inflan_la_bandera():
     # 50% de los valores empatados en el minimo: con <= todos serian "rojo".
     valores = pd.Series([4] * 50 + list(range(5, 55)), dtype=float)
-    puntaje, _ = oi._puntaje_por_cuantiles(valores, pd.Series("g", index=valores.index), (0.10, 0.25), "inferior")
+    puntaje, umbrales = oi._puntaje_por_cuantiles(valores, pd.Series("g", index=valores.index), (0.10, 0.25), "inferior")
     assert (puntaje == 0).mean() <= 0.10
+    # el bloque ocupa (0, 0.5]: 1/5 cae en el rojo y la mitad en leve o rojo -> 100 - 25 - 10 = 65
+    assert (puntaje.iloc[:50] == 65).all() and (puntaje.iloc[50:] == 100).all()
+    assert umbrales["g"]["puntaje_parcial"] == {4.0: 65.0}
+
+
+def test_bloque_en_el_corte_recibe_la_parte_proporcional_y_la_masa_roja_es_exacta():
+    # 5% en 1, 10% en 3 (tramo 0.05-0.15, el corte rojo 0.10 lo parte por la mitad), resto en 10
+    valores = pd.Series([1.0] * 5 + [3.0] * 10 + [10.0] * 85)
+    puntaje, _ = oi._puntaje_por_cuantiles(valores, pd.Series("g", index=valores.index), (0.10, 0.25), "inferior")
+    assert puntaje.iloc[0] == 0
+    assert puntaje.iloc[5] == 25.0          # mitad rojo (0) y mitad leve (50)
+    # masa roja = 10% exacto: 5 procesos enteros + 10 procesos a medias
+    rojo_equivalente = (puntaje == 0).sum() + 0.5 * (puntaje == 25).sum()
+    assert rojo_equivalente == 10
+
+
+def test_puntaje_varia_poco_si_los_datos_cambian_poco():
+    """Lo que motivo el cambio: mover un 1% de los procesos de 4 a 3 dias no
+    puede cambiar el rojo en miles de procesos."""
+    # Con el corte estricto anterior (v < percentil 10): en "base" el percentil
+    # cae en el bloque de 3 y los 5 procesos de 2 dias son rojos (0); en
+    # "movido" el percentil cae en 2 y esos mismos procesos pasan a 50.
+    base = pd.Series([2.0] * 5 + [3.0] * 20 + [9.0] * 75)
+    movido = pd.Series([2.0] * 11 + [3.0] * 14 + [9.0] * 75)
+    grupos = pd.Series("g", index=range(100))
+    a, _ = oi._puntaje_por_cuantiles(base, grupos, (0.10, 0.25), "inferior")
+    b, _ = oi._puntaje_por_cuantiles(movido, grupos, (0.10, 0.25), "inferior")
+    assert a[base == 2].iloc[0] == 0
+    assert b[movido == 2].iloc[0] < 5          # sigue siendo practicamente rojo
+    # la masa de cada cola es fija: el promedio del grupo es 100 - 50*0.25 - 50*0.10 siempre
+    assert a.mean() == pytest.approx(82.5, abs=0.05) and b.mean() == pytest.approx(82.5, abs=0.05)
 
 
 def test_cuantiles_cola_superior_y_ambas():
@@ -144,3 +175,14 @@ def test_resumen_por_organismo_excluye_muestras_chicas():
                              **{c: [100.0] * 33 for c in oi.INDICADORES}, "indice_integridad": [100.0] * 33})
     r = oi.resumen_por_organismo(procesos, minimo_procesos=30)
     assert r["nro_saf"].tolist() == ["1"]
+
+
+def test_bandera_roja_cuenta_bloques_mayormente_rojos_solo_en_indicadores_por_cuantiles():
+    base = {c: 100.0 for c in oi.INDICADORES}
+    procesos = pd.DataFrame([
+        {**base, "ind_plazo_publicacion": 0.9},            # bloque de empates casi todo en el rojo
+        {**base, "ind_plazo_publicacion": 36.1},           # bloque mayormente fuera del rojo
+        {**base, "ind_participacion_proveedor": 10.0},     # continuo: solo el 0 es bandera roja
+        {**base, "ind_tipo_procedimiento": 0.0},
+    ])
+    assert oi.bandera_roja(procesos).any(axis=1).tolist() == [True, False, False, True]

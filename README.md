@@ -156,4 +156,27 @@ procesos e indice promedio 84,33 -> 84,98. Casi todo es un efecto de empate
 en el umbral: el percentil 10 de contratacion directa baja de 4 a 3 dias
 habiles, y como la comparacion es estricta las ~3.100 directas con
 exactamente 3 dias (2.640 ya tenian 3 antes) dejan de ser rojas. El
-indicador 4 es sensible a donde cae el percentil cuando hay muchos empates.
+indicador 4 era sensible a donde cae el percentil cuando hay muchos empates
+(resuelto en la seccion siguiente).
+
+### Empates en el umbral de los indicadores por cuantiles (2026-12-09)
+Plazos (4, 5) y mercados distintos (9) se puntuan por cuantiles dentro de
+cada tipo de procedimiento, sobre valores con bloques de miles de empates
+(dias habiles enteros). Cualquier corte duro mete o saca el bloque entero:
+con `v < percentil` el rojo de publicacion iba de 9.960 a 5.513 procesos
+solo por sumar feriados, y el rango medio tampoco era estable (licitacion
+privada de 6,9% a 10,9%). Ahora el bloque partido por el corte recibe la
+parte proporcional de la bandera: si ocupa el tramo (a, b] de la
+distribucion y el corte rojo esta en c, le toca la fraccion (c-a)/(b-a) del
+rojo (`_puntaje_cola`, puntaje = 100 - 50*f_leve - 50*f_rojo). La masa roja
+de cada cola es exactamente el cuantil pedido y el puntaje varia de forma
+continua: al sumar feriados, los procesos que cambian 50 puntos o mas pasan
+de 11,8% a 1,0%. Solo los bloques del corte quedan con puntaje intermedio
+(`umbrales.*.puntaje_parcial` en `/api/onc/metodologia`; ej. directas con 3
+dias habiles: 0,9). Bandera roja en estos tres indicadores = puntaje < 25
+(mas de la mitad del bloque dentro del rojo); en los demas, solo el 0.
+
+Resultado: bandera roja por plazo de publicacion 12.916 procesos (9,9%), por
+plazo de decision 8.900 y por mercados distintos 1.527; indice promedio
+84,98 -> 83,45, porque las colas ahora marcan su cuantil completo en vez de
+quedar por debajo por los empates.
