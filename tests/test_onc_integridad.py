@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -24,10 +25,19 @@ def test_puntaje_tipo_procedimiento(tipo, apartado, esperado):
 def test_dias_habiles_excluye_fines_de_semana_y_descarta_orden_invertido():
     desde = pd.Series(pd.to_datetime(["2026-12-04 10:00", "2026-12-07 00:00", None, "2026-12-10 00:00"]))  # vie, lun
     hasta = pd.Series(pd.to_datetime(["2026-12-07 09:00", "2026-12-14 00:00", "2026-12-14 00:00", "2026-12-01 00:00"]))
-    r = oi.dias_habiles(desde, hasta)
+    r = oi.dias_habiles(desde, hasta, feriados=np.array([], dtype="datetime64[D]"))
     assert r.iloc[0] == 1     # viernes -> lunes: 1 dia habil
     assert r.iloc[1] == 5     # lunes -> lunes siguiente
     assert pd.isna(r.iloc[2]) and pd.isna(r.iloc[3])
+
+
+def test_dias_habiles_resta_los_feriados_del_calendario():
+    # 2026-12-07 (lun) puente turistico y 2026-12-08 (mar) Inmaculada Concepcion
+    desde = pd.Series(pd.to_datetime(["2026-12-04", "2026-12-07"]))
+    hasta = pd.Series(pd.to_datetime(["2026-12-07", "2026-12-14"]))
+    r = oi.dias_habiles(desde, hasta)
+    assert r.iloc[0] == 1     # vie 4 -> lun 7: solo el viernes
+    assert r.iloc[1] == 3     # lun 7 -> lun 14: mie 9, jue 10, vie 11
 
 
 def test_cuantiles_estrictos_no_inflan_la_bandera_con_empates():
@@ -85,8 +95,9 @@ def test_calcular_end_to_end():
     # 30714438987 = 500, 30712154752 = 560
     assert p.loc["P0", "ind_participacion_proveedor"] == round(100 * (1 - 500 / 1060), 1)
     assert p.loc["P5", "ind_participacion_proveedor"] == round(100 * (1 - 560 / 1060), 1)
-    # plazo de decision: apertura 2026-03-16 (lun) -> 2026-04-01 (mie) = 12 dias habiles
-    assert p.loc["P0", "dias_habiles_decision"] == 12
+    # plazo de decision: apertura 2026-03-16 (lun) -> 2026-04-01 (mie) = 12 dias de lunes a
+    # viernes, menos el puente del 23/3 y el feriado del 24/3 = 10 dias habiles
+    assert p.loc["P0", "dias_habiles_decision"] == 10
     # el indice es el promedio de los indicadores disponibles
     fila = p.loc["P0"]
     disponibles = fila[oi.INDICADORES].dropna()

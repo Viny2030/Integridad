@@ -20,13 +20,15 @@ Calculados (numeracion de la tabla 2):
 No calculables con COMPR.AR (ver NO_DISPONIBLES).
 
 Dias habiles: el Reglamento del Decreto 1030/2016 computa los plazos en dias
-habiles administrativos (art. 3). Aca se cuentan lunes a viernes SIN restar
-feriados (no hay calendario de feriados cargado): sobreestima levemente los
-plazos que cruzan un feriado.
+habiles administrativos (art. 3). Aca se cuentan lunes a viernes que no sean
+feriado nacional (calendario en data/referencia/feriados_nacionales.csv, ver
+fuentes/feriados.py). No se restan los dias no laborables optativos (Jueves
+Santo) ni los asuetos administrativos puntuales.
 """
 import numpy as np
 import pandas as pd
 
+from fuentes.feriados import fechas_feriado, cobertura as cobertura_feriados
 from fuentes.normalizar import _sin_acentos
 from indicadores.benford import (_DISTRIBUCION_BENFORD, _chi_cuadrado, _mad, _primer_digito,
                                  conformidad_nigrini, puntaje_benford, CHI2_CRITICO, MAD_NIGRINI)
@@ -100,15 +102,19 @@ def puntaje_tipo_procedimiento(tipo, apartado):
     return None
 
 
-def dias_habiles(desde: pd.Series, hasta: pd.Series) -> pd.Series:
-    """Lunes a viernes entre dos fechas (sin feriados). NaN si falta alguna
-    fecha o si el orden es inconsistente (hasta < desde)."""
+def dias_habiles(desde: pd.Series, hasta: pd.Series, feriados=None) -> pd.Series:
+    """Dias habiles entre dos fechas: lunes a viernes que no sean feriado
+    nacional, contando desde (inclusive) hasta (exclusive). NaN si falta alguna
+    fecha o si el orden es inconsistente (hasta < desde). feriados: fechas
+    datetime64[D]; por defecto, el calendario de fuentes/feriados.py."""
+    if feriados is None:
+        feriados = fechas_feriado()
     ok = desde.notna() & hasta.notna()
     resultado = pd.Series(np.nan, index=desde.index)
     if ok.any():
         d = desde[ok].dt.normalize().values.astype("datetime64[D]")
         h = hasta[ok].dt.normalize().values.astype("datetime64[D]")
-        resultado[ok] = np.busday_count(d, h)
+        resultado[ok] = np.busday_count(d, h, holidays=feriados)
     return resultado.where(resultado >= 0)
 
 
@@ -350,7 +356,14 @@ def metodologia(resultado: dict) -> dict:
         "escala": "100 sin señal, 50 señal leve, 0 señal de riesgo; indice_integridad = promedio simple "
                   "de los indicadores disponibles (0-100, 100 = mayor integridad). Un 0 es una bandera "
                   "para revisar, no una prueba.",
-        "dias_habiles": "lunes a viernes, sin restar feriados (no hay calendario cargado)",
+        "dias_habiles": {
+            "criterio": "lunes a viernes que no sean feriado nacional (inamovibles, trasladables en su "
+                        "fecha efectiva, puentes turisticos y feriados especiales por decreto); no se restan "
+                        "los dias no laborables optativos (Jueves Santo)",
+            "calendario": "data/referencia/feriados_nacionales.csv (2016-2020: nolaborables + Decreto "
+                          "923/2017; 2021 en adelante: ArgentinaDatos)",
+            "cobertura": cobertura_feriados(),
+        },
         "monedas": {
             "criterio": "montos en otra moneda pasados a pesos con el tipo de cambio del BCRA "
                         "(API Estadisticas Cambiarias, tipoCotizacion) de la fecha de adjudicacion, o la "

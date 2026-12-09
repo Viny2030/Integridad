@@ -100,8 +100,8 @@ Fuente: datos abiertos de COMPR.AR de la Oficina Nacional de Contrataciones
 tipo de procedimiento (3), plazo de publicacion (4), plazo de decision (5),
 Benford por unidad compradora (7), participacion del proveedor en el gasto
 del comprador (8, con otras monedas pasadas a pesos, ver abajo) y mercados distintos (9); `indice_integridad` es el
-promedio simple de los disponibles. Plazos en dias habiles (lunes a viernes,
-sin feriados). Umbrales: estadisticos por tipo de procedimiento; los minimos
+promedio simple de los disponibles. Plazos en dias habiles (lunes a viernes
+que no sean feriado nacional, ver abajo). Umbrales: estadisticos por tipo de procedimiento; los minimos
 legales del Reglamento (Dec. 1030/2016, arts. 46/47) quedan como parametro
 `PLAZOS_MINIMOS_LEGALES` en None hasta verificar el texto integro.
 No calculables con esta fuente: single bidding (1), guarida fiscal (6), NLP
@@ -137,3 +137,23 @@ por el tipo de cambio del dia el patron de digitos se pierde (la ley es
 invariante a la escala, asi que mezclar monedas no la sesga). Si el BCRA no
 responde, se calcula solo con pesos y `/api/onc/metodologia` lo informa en
 `monedas.error_tipo_cambio`.
+
+### Dias habiles con feriados nacionales (2026-12-09)
+`data/referencia/feriados_nacionales.csv` (versionado, 225 fechas 2016-2027)
+lista los feriados que se restan al contar dias habiles: inamovibles,
+trasladables en su fecha efectiva, puentes turisticos (desde 2025 "dias no
+laborables con fines turisticos", en los que la APN no atiende) y feriados
+especiales por decreto (censo 2022, 2/9/2022, 20/12/2022, visita papal
+2026). No se restan los no laborables optativos como Jueves Santo.
+Fuentes: 2016-2020 de nolaborables (github.com/pjnovas/nolaborables, BSD-2),
+con los puentes contrastados contra los Decretos 1768/2013, 923/2017 y
+717/2019 (le faltaba el 30/4/2018); 2021 en adelante de ArgentinaDatos.
+Para sumar el anio siguiente o un feriado nuevo:
+`python -m tareas.actualizar_feriados` (reescribe solo 2021 en adelante).
+
+Efecto sobre COMPR.AR: el plazo de publicacion en rojo pasa de 9.960 a 5.513
+procesos e indice promedio 84,33 -> 84,98. Casi todo es un efecto de empate
+en el umbral: el percentil 10 de contratacion directa baja de 4 a 3 dias
+habiles, y como la comparacion es estricta las ~3.100 directas con
+exactamente 3 dias (2.640 ya tenian 3 antes) dejan de ser rojas. El
+indicador 4 es sensible a donde cae el percentil cuando hay muchos empates.
