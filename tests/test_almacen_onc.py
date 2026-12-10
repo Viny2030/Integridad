@@ -25,7 +25,9 @@ RUTAS = ["/api/onc/metodologia", "/api/onc/resumen", "/api/onc/calidad", "/api/o
          "/api/onc/benford", "/api/onc/proveedores", "/api/onc/proveedores?limit=1",
          "/api/onc/procesos", "/api/onc/procesos?minimo_indicadores=1", "/api/onc/procesos?ejercicio=2025",
          "/api/onc/procesos?saf=1&limit=2", "/api/onc/organismos?minimo_procesos=1",
-         "/api/onc/organismos?minimo_procesos=1&ejercicio=2025", "/api/onc/organismos?minimo_procesos=5"]
+         "/api/onc/organismos?minimo_procesos=1&ejercicio=2025", "/api/onc/organismos?minimo_procesos=5",
+         "/api/onc/red", "/api/onc/red?limit=1", "/api/onc/red?saf=2", "/api/onc/red?cuit=30714438987",
+         "/api/onc/red/ejemplos"]
 
 
 def _json(cliente, ruta):
@@ -51,6 +53,7 @@ def test_la_base_devuelve_lo_mismo_que_el_calculo_en_memoria(resultado, tmp_path
     for ruta in RUTAS:
         assert desde_base[ruta] == en_memoria[ruta], ruta
     assert en_memoria["/api/onc/procesos?ejercicio=2025"]          # los filtros devuelven algo
+    assert en_memoria["/api/onc/red?saf=2"]["aristas"]
     assert _json(cliente, "/api/onc/publicacion")["procesos"] == len(resultado["procesos"])
 
 
@@ -74,3 +77,19 @@ def test_publicar_de_nuevo_reemplaza_todo(resultado, tmp_path):
 def test_url_de_railway_se_adapta_a_sqlalchemy():
     assert str(almacen.motor("postgres://u:p@h:5432/db").url).startswith("postgresql+psycopg2://")
     assert almacen.motor("") is None
+
+
+def test_red_une_cada_saf_con_sus_proveedores(resultado):
+    red = resultado["red"]
+    # SAF 1: P0..P5 (30-71443898-7) y D1 (30-71215475-2); SAF 2: Q0..Q3 con el CUIT
+    # SPR de digito repetido, que es el mismo proveedor
+    assert set(zip(red["nro_saf"], red["cuit"])) == {("1", "30714438987"), ("1", "30712154752"),
+                                                      ("2", "30714438987")}
+    fila = red[(red["nro_saf"] == "1") & (red["cuit"] == "30714438987")].iloc[0]
+    assert fila["procesos"] == 6 and fila["monto_ars"] == sum(100.0 + i for i in range(6))
+    assert fila["pct_gasto_saf"] == round(100 * 615 / 665, 2)
+    grafo = oi.grafo_red(oi.aristas_red(red))
+    assert {n["id"] for n in grafo["nodos"]} == {"s:1", "s:2", "p:30714438987", "p:30712154752"}
+    prov = next(n for n in grafo["nodos"] if n["id"] == "p:30714438987")
+    assert prov["grado"] == 2 and prov["procesos"] == 10
+    assert oi.aristas_red(red, saf="2")["cuit"].tolist() == ["30714438987"]

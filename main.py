@@ -289,6 +289,27 @@ def api_onc_benford():
     return jsonify(_registros(onc_integridad.obtener_resultado()["benford_compradores"]))
 
 
+@app.route("/api/onc/red")
+def api_onc_red():
+    # grafo organismo (SAF) - proveedor: de un SAF (?saf=), de un proveedor
+    # (?cuit=) o, sin filtro, las aristas de mayor monto. {nodos, aristas}
+    saf, cuit = request.args.get("saf"), request.args.get("cuit")
+    limite = request.args.get("limit", default=20, type=int)
+    base = _base()
+    if base is not None:
+        aristas = almacen.leer_red(base, saf, cuit, limite)
+        if aristas.empty and not almacen.publicado(base):
+            raise _SinPublicar()
+    else:
+        aristas = onc_integridad.aristas_red(onc_integridad.obtener_resultado()["red"], saf, cuit, limite)
+    return jsonify(onc_integridad.grafo_red(aristas))
+
+
+@app.route("/api/onc/red/ejemplos")
+def api_onc_red_ejemplos():
+    return jsonify(_documento("red_ejemplos", lambda r: onc_integridad.ejemplos_red(r["red"], r["procesos"])))
+
+
 @app.route("/api/onc/publicacion")
 def api_onc_publicacion():
     # cuando se publico lo que sirve la base (null si se calcula en memoria)

@@ -365,6 +365,8 @@ def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
     conv["indicadores_disponibles"] = conv[INDICADORES].notna().sum(axis=1)
     conv["indice_integridad"] = conv[INDICADORES].mean(axis=1, skipna=True).round(1)
 
+    red = red_organismo_proveedor(conv, adj, prov)
+
     columnas = ["numero_procedimiento", "ejercicio", "nro_saf", "saf", "nro_uoc", "uoc",
                 "tipo_procedimiento", "apartado_directa", "modalidad", "objeto", "monto_estimado",
                 "monto_adjudicado_ars", "fecha_publicacion", "fecha_apertura", "fecha_primera_adjudicacion",
@@ -376,11 +378,149 @@ def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
         "benford_compradores": benford.sort_values(["ind_benford", "mad"], ascending=[True, False]),
         "umbrales": {"plazo_publicacion_dias_habiles": umbral_pub, "plazo_decision_dias_habiles": umbral_dec,
                      "mercados_distintos_rubros_por_proceso": umbral_merc},
+        "red": red,
         "conversion_moneda": _resumen_conversion(adj),
         "calidad_datos": calidad,
         "validacion": onc_validacion.validar_indicadores(conv[columnas], INDICADORES, bandera_roja(conv),
                                                          notas=NOTAS_DISCRIMINACION),
     }
+
+
+# --- red organismo - proveedor (grafos del sitio) -----------------------------
+# Una arista por par (SAF, proveedor) con lo que ese proveedor gano en ese SAF.
+# Sirve para ver de un vistazo concentracion (pocas aristas gruesas en un SAF,
+# lo que mide el ind. 8) y proveedores en muchos organismos (lo que aproxima
+# el ind. 9). Es descriptivo: no agrega un indicador ni cambia el indice.
+
+COLUMNAS_RED = ["nro_saf", "saf", "cuit", "proveedor", "procesos", "monto_ars", "pct_gasto_saf",
+                "procesos_bandera_roja", "pct_bandera_roja", "indice_promedio", "ind_mercados_distintos"]
+
+
+def red_organismo_proveedor(conv: pd.DataFrame, adj: pd.DataFrame, prov: pd.DataFrame) -> pd.DataFrame:
+    """Aristas SAF - proveedor sobre los procesos de compra evaluados.
+    pct_gasto_saf: parte del gasto en pesos del SAF (todos los ejercicios) que
+    se lleva ese proveedor. pct_bandera_roja / indice_promedio: sobre los
+    procesos de la arista."""
+    procesos = conv[["numero_procedimiento", "nro_saf", "saf", "indice_integridad"]].copy()
+    procesos["roja"] = bandera_roja(conv).any(axis=1).values
+    procesos["nro_saf"] = procesos["nro_saf"].astype(str)
+    a = adj.dropna(subset=["cuit_clave"])
+    a = a[a["numero_procedimiento"].isin(procesos["numero_procedimiento"])]
+    if a.empty:
+        return pd.DataFrame(columns=COLUMNAS_RED)
+    # el SAF del proceso (convocatoria), no el de la fila de adjudicacion
+    pares = a[["numero_procedimiento", "cuit_clave"]].drop_duplicates().merge(
+        procesos, on="numero_procedimiento")
+    g = pares.groupby(["nro_saf", "cuit_clave"])
+    red = pd.DataFrame({
+        "procesos": g["numero_procedimiento"].nunique(),
+        "procesos_bandera_roja": g["roja"].sum().astype(int),
+        "indice_promedio": g["indice_integridad"].mean().round(1),
+    })
+    a = a.assign(nro_saf_proceso=a["numero_procedimiento"].map(
+        procesos.set_index("numero_procedimiento")["nro_saf"]))
+    monto = a.groupby(["nro_saf_proceso", "cuit_clave"])["monto_ars"].sum(min_count=1)
+    monto.index.names = ["nro_saf", "cuit_clave"]
+    red["monto_ars"] = monto.reindex(red.index)
+    total_saf = red.groupby(level="nro_saf")["monto_ars"].transform("sum")
+    red["pct_gasto_saf"] = (100 * red["monto_ars"] / total_saf.where(total_saf > 0)).round(2)
+    red["pct_bandera_roja"] = (100 * red["procesos_bandera_roja"] / red["procesos"]).round(1)
+    red = red.reset_index().rename(columns={"cuit_clave": "cuit"})
+    nombre_saf = procesos.groupby("nro_saf")["saf"].agg(lambda s: s.value_counts().index[0] if s.notna().any() else None)
+    red["saf"] = red["nro_saf"].map(nombre_saf)
+    nombre_prov = a.groupby("cuit_clave")["proveedor"].agg(
+        lambda s: s.value_counts().index[0] if s.notna().any() else None)
+    red["proveedor"] = red["cuit"].map(nombre_prov)
+    red["ind_mercados_distintos"] = red["cuit"].map(prov["ind_mercados_distintos"]) if len(prov) else None
+    return ordenar_red(red[COLUMNAS_RED])
+
+
+def ordenar_red(red: pd.DataFrame) -> pd.DataFrame:
+    """Mayor monto primero, sin monto al final, empates por SAF y CUIT (el
+    mismo orden que almacen.leer_red)."""
+    return red.sort_values(["monto_ars", "nro_saf", "cuit"], ascending=[False, True, True],
+                           na_position="last", kind="stable").reset_index(drop=True)
+
+
+LIMITE_RED = 300
+
+
+def aristas_red(red: pd.DataFrame, saf: str = None, cuit: str = None, limite: int = 20) -> pd.DataFrame:
+    """Subconjunto de la red: de un SAF, de un proveedor, o (sin filtro) las de
+    mayor monto. `red` ya viene ordenada (ordenar_red)."""
+    if saf:
+        red = red[red["nro_saf"] == str(saf)]
+    if cuit:
+        red = red[red["cuit"] == str(cuit)]
+    return red.head(max(0, min(limite, LIMITE_RED)))
+
+
+def grafo_red(aristas: pd.DataFrame) -> dict:
+    """{nodos, aristas} listos para dibujar. Id de nodo: "s:<nro_saf>" o
+    "p:<cuit>", asi un SAF y un proveedor nunca chocan."""
+    nodos = {}
+    for f in aristas.itertuples(index=False):
+        s, p = f"s:{f.nro_saf}", f"p:{f.cuit}"
+        for nid, tipo, nombre, clave in ((s, "organismo", f.saf, f.nro_saf), (p, "proveedor", f.proveedor, f.cuit)):
+            n = nodos.setdefault(nid, {"id": nid, "tipo": tipo, "clave": clave, "nombre": nombre,
+                                       "procesos": 0, "monto_ars": 0.0, "grado": 0})
+            n["procesos"] += int(f.procesos)
+            n["monto_ars"] += 0.0 if pd.isna(f.monto_ars) else float(f.monto_ars)
+            n["grado"] += 1
+        nodos[p]["ind_mercados_distintos"] = None if pd.isna(f.ind_mercados_distintos) else float(f.ind_mercados_distintos)
+    lista = [{"origen": f"s:{f.nro_saf}", "destino": f"p:{f.cuit}",
+              **{c: getattr(f, c) for c in ("procesos", "monto_ars", "pct_gasto_saf", "procesos_bandera_roja",
+                                           "pct_bandera_roja", "indice_promedio")}}
+             for f in aristas.itertuples(index=False)]
+    return {"nodos": list(nodos.values()), "aristas": lista}
+
+
+def _pct(x) -> str:
+    return f"{x:.1f}".replace(".", ",")
+
+
+def ejemplos_red(red: pd.DataFrame, procesos: pd.DataFrame, minimo_procesos: int = 100) -> list:
+    """Grafos de ejemplo elegidos de los datos, para la portada de la seccion."""
+    ejemplos = [{"titulo": "Las 20 relaciones de mayor monto",
+                 "descripcion": "Los pares organismo - proveedor por los que pasó más dinero en todo COMPR.AR.",
+                 "parametros": {"limit": 20}}]
+    if red.empty:
+        return ejemplos
+    org = resumen_por_organismo(procesos, minimo_procesos=minimo_procesos)
+    if not org.empty:
+        peor = org.sort_values(["pct_procesos_con_alguna_bandera_roja", "nro_saf"], ascending=[False, True]).iloc[0]
+        ejemplos.append({"titulo": f"Organismo con más procesos en rojo: {peor['saf']}",
+                         "descripcion": f"{_pct(peor['pct_procesos_con_alguna_bandera_roja'])}% de sus "
+                                        f"{int(peor['procesos'])} procesos tiene al menos una bandera roja "
+                                        f"(organismos con {minimo_procesos} procesos o más).",
+                         "parametros": {"saf": str(peor["nro_saf"]), "limit": 40}})
+    conc = red[red["procesos"] >= 5].dropna(subset=["pct_gasto_saf"])
+    saf_grandes = org["nro_saf"].astype(str) if not org.empty else pd.Series(dtype=str)
+    conc = conc[conc["nro_saf"].isin(saf_grandes)]
+    if not conc.empty:
+        c = conc.sort_values(["pct_gasto_saf", "nro_saf", "cuit"], ascending=[False, True, True]).iloc[0]
+        ejemplos.append({"titulo": f"Mayor concentración del gasto: {c['saf']}",
+                         "descripcion": f"{c['proveedor']} se lleva el {_pct(c['pct_gasto_saf'])}% de todo lo que "
+                                        f"adjudicó ese organismo ({int(c['procesos'])} procesos).",
+                         "parametros": {"saf": str(c["nro_saf"]), "limit": 40}})
+    grado = red.groupby("cuit").agg(organismos=("nro_saf", "nunique"), procesos=("procesos", "sum"))
+    top = grado.sort_values(["organismos", "procesos"], ascending=False, kind="stable").index[0]
+    nombre = red.loc[red["cuit"] == top, "proveedor"].iloc[0]
+    ejemplos.append({"titulo": f"Proveedor en más organismos: {nombre}",
+                     "descripcion": f"Ganó procesos en {int(grado.loc[top, 'organismos'])} organismos distintos "
+                                    f"({int(grado.loc[top, 'procesos'])} procesos).",
+                     "parametros": {"cuit": str(top), "limit": LIMITE_RED}})
+    merc = red.dropna(subset=["ind_mercados_distintos"])
+    merc = merc[merc["ind_mercados_distintos"] < UMBRAL_ROJA_CUANTILES]
+    if not merc.empty:
+        g = merc.groupby("cuit")["procesos"].sum().sort_values(ascending=False, kind="stable")
+        cuit = g.index[0]
+        ejemplos.append({"titulo": f"Bandera roja en mercados distintos (9): "
+                                   f"{merc.loc[merc['cuit'] == cuit, 'proveedor'].iloc[0]}",
+                         "descripcion": "El proveedor con más procesos entre los que ganan en demasiados rubros "
+                                        "para su volumen (indicador 9 en rojo).",
+                         "parametros": {"cuit": str(cuit), "limit": LIMITE_RED}})
+    return ejemplos
 
 
 def _resumen_conversion(adj: pd.DataFrame) -> dict:

@@ -12,8 +12,12 @@ Todo dato externo se consume SOLO LECTURA, via API publica o scraping propio.
 `/` sirve una sola pagina (`templates/index.html`, `static/integridad.css`,
 `static/integridad.js`) con el mismo diseño que los demas sitios del
 ecosistema. Consume solo la API publica: Resumen (`/api/onc/resumen`),
-Procesos, Organismos, Proveedores, Ley de Benford, Grafos (red de
-correlaciones de Spearman entre indicadores, de `/api/onc/validacion`, y
+Procesos, Organismos, Proveedores, Ley de Benford, Grafos (red organismo
+(SAF) - proveedor sobre todos los procesos, de `/api/onc/red` con `saf`,
+`cuit` y `limit`, mas ejemplos elegidos de los datos en
+`/api/onc/red/ejemplos`; layout de fuerzas propio y clic en un nodo para
+ver su red; red de correlaciones de Spearman entre indicadores, de
+`/api/onc/validacion`; y
 flujo fuente -> indicador -> indice; SVG sin librerias), Manual de uso en
 español e ingles (boton de idioma, recuerda la eleccion en localStorage),
 Metodologia (los 11 indicadores de D2.2, alcance y variables minimas),

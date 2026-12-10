@@ -159,6 +159,23 @@ summary { cursor: pointer; color: var(--accent-cyan); font-size: 0.83rem; }
 .grafo .valor-arista { fill: var(--text-primary); font-family: var(--mono); font-size: 10px; paint-order: stroke;
   stroke: var(--bg-card); stroke-width: 3px; }
 .grafo .etiqueta-flujo { fill: var(--text-primary); font-size: 11px; }
+.grafo.red { max-width: 1000px; }
+.grafo .nodo.clic { cursor: pointer; }
+.grafo .nodo.clic:hover rect, .grafo .nodo.clic:hover circle,
+.grafo .nodo.clic:focus rect, .grafo .nodo.clic:focus circle { fill-opacity: 1; stroke: #fff; }
+.grafo .nodo.clic:focus { outline: none; }
+.grafo .etiqueta-red { fill: var(--text-primary); font-size: 10px; pointer-events: none; paint-order: stroke;
+  stroke: var(--bg-card); stroke-width: 3px; }
+.grafo .etiqueta-red.org { fill: #bfdbfe; font-weight: 600; font-size: 11px; }
+.leyenda i.cuadro { width: 9px; height: 9px; border-radius: 2px; background: var(--accent-blue); }
+.leyenda i.circulo { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-cyan); }
+.ejemplos-red { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 10px; }
+.ejemplos-red .nota { width: 100%; }
+.ejemplos-red button.ejemplo, button.secundario { background: var(--bg-secondary); border: 1px solid var(--border-bright);
+  color: var(--text-primary); border-radius: 16px; padding: 4px 12px; font-family: var(--sans); font-size: 0.8rem;
+  cursor: pointer; text-align: left; }
+.ejemplos-red button.ejemplo:hover, button.secundario:hover { border-color: var(--accent-cyan); }
+.red-cabecera { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; margin: 6px 0; }
 .leyenda { white-space: nowrap; margin-right: 8px; }
 .leyenda i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin: 0 4px 0 2px; }
 

@@ -100,8 +100,29 @@
     <!-- ─── GRAFOS ─── -->
     <section class="panel" id="panel-grafos">
       <h2>Grafos</h2>
-      <p class="lead">Dos redes para leer el sistema de indicadores de un vistazo: cómo se relacionan entre sí
-        sobre los datos reales, y de dónde sale cada uno.</p>
+      <p class="lead">Redes armadas sobre todos los procesos evaluados: quién le compra a quién, cómo se
+        relacionan los indicadores entre sí y de dónde sale cada uno. Como el resto del sitio, muestran señales
+        para revisar, no pruebas.</p>
+      <div class="card grafo-card">
+        <h3>Red organismo – proveedor</h3>
+        <p class="nota">Cada arista une un organismo (SAF, <span class="leyenda"><i class="cuadro"></i>cuadrado</span>)
+          con un proveedor que ganó procesos ahí (<span class="leyenda"><i class="circulo"></i>círculo</span>).
+          Grosor = monto adjudicado. Color de la arista = % de esos procesos con alguna bandera roja:
+          <span class="leyenda"><i style="background:var(--text-muted)"></i>menos de 25%</span>
+          <span class="leyenda"><i style="background:var(--accent-amber)"></i>25–75%</span>
+          <span class="leyenda"><i style="background:var(--accent-red)"></i>75% o más</span>
+          Borde rojo en un proveedor = bandera roja en mercados distintos (9).
+          <strong>Hacé clic en un nodo</strong> para ver su propia red.</p>
+        <div class="ejemplos-red" id="red-ejemplos"></div>
+        <form class="filtros" id="form-red">
+          <label>Nro. SAF <input name="saf" placeholder="ej. 337" inputmode="numeric"></label>
+          <label>CUIT del proveedor <input name="cuit" placeholder="11 dígitos" inputmode="numeric"></label>
+          <label>Aristas <select name="limit"><option selected>20</option><option>40</option><option>60</option>
+            <option>100</option><option>200</option><option>300</option></select></label>
+          <button class="primario" type="submit">Ver red</button>
+        </form>
+        <div id="grafo-red"></div>
+      </div>
       <div class="card grafo-card">
         <h3>Red de correlaciones entre indicadores</h3>
         <p class="nota">Cada nodo es un indicador de D2.2; cada arista, la correlación de Spearman entre los
@@ -179,7 +200,8 @@
             procesos muestra más organismos, pero con más ruido.</li>
           <li><a href="#proveedores">Proveedores</a>: el indicador 9 por proveedor (5 procesos o más).</li>
           <li><a href="#benford">Ley de Benford</a>: el indicador 7 por unidad compradora (30 montos o más).</li>
-          <li><a href="#grafos">Grafos</a>: red de correlaciones entre indicadores y flujo de datos.</li>
+          <li><a href="#grafos">Grafos</a>: red organismo–proveedor sobre todos los procesos (con ejemplos; clic en un
+            nodo para ver su red), red de correlaciones entre indicadores y flujo de datos.</li>
           <li><a href="#calidad">Calidad y validación</a>: errores de los datos, faltantes y colinealidad.</li>
           <li><a href="#fuentes">Fuentes</a>: accesibilidad de cada fuente según D2.2.</li>
         </ul>
@@ -201,6 +223,7 @@ GET /api/onc/procesos?ejercicio=2024&amp;saf=337&amp;minimo_indicadores=3&amp;li
 GET /api/onc/organismos?ejercicio=2024&amp;minimo_procesos=30
 GET /api/onc/proveedores?limit=100
 GET /api/onc/benford
+GET /api/onc/red?saf=325&amp;limit=40 · /api/onc/red?cuit=30678561165 · /api/onc/red/ejemplos
 GET /api/onc/metodologia · /api/onc/calidad · /api/onc/validacion · /api/accesibilidad</pre>
 
         <h3>7. Limitaciones</h3>
@@ -271,7 +294,8 @@ GET /api/onc/metodologia · /api/onc/calidad · /api/onc/validacion · /api/acce
             minimum number of processes shows more agencies, but noisier ones.</li>
           <li><a href="#proveedores">Proveedores</a> (suppliers): indicator 9 by supplier (5 processes or more).</li>
           <li><a href="#benford">Ley de Benford</a>: indicator 7 by buying unit (30 amounts or more).</li>
-          <li><a href="#grafos">Grafos</a> (graphs): indicator correlation network and data flow.</li>
+          <li><a href="#grafos">Grafos</a> (graphs): agency–supplier network over every process (with examples; click a
+            node to see its own network), indicator correlation network and data flow.</li>
           <li><a href="#calidad">Calidad y validación</a> (quality and validation): data errors, missing values
             and collinearity.</li>
           <li><a href="#fuentes">Fuentes</a> (sources): accessibility of each source according to D2.2.</li>
@@ -294,6 +318,7 @@ GET /api/onc/procesos?ejercicio=2024&amp;saf=337&amp;minimo_indicadores=3&amp;li
 GET /api/onc/organismos?ejercicio=2024&amp;minimo_procesos=30
 GET /api/onc/proveedores?limit=100
 GET /api/onc/benford
+GET /api/onc/red?saf=325&amp;limit=40 · /api/onc/red?cuit=30678561165 · /api/onc/red/ejemplos
 GET /api/onc/metodologia · /api/onc/calidad · /api/onc/validacion · /api/accesibilidad</pre>
 
         <h3>7. Limitations</h3>
@@ -379,7 +404,7 @@ GET /api/onc/metodologia · /api/onc/calidad · /api/onc/validacion · /api/acce
         <h3>Datos abiertos</h3>
         <p>Todo lo que muestra este sitio sale de su API pública en JSON: <code>/api/onc/resumen</code>,
           <code>/api/onc/procesos</code>, <code>/api/onc/organismos</code>, <code>/api/onc/proveedores</code>,
-          <code>/api/onc/benford</code>, <code>/api/onc/metodologia</code>, <code>/api/onc/calidad</code>,
+          <code>/api/onc/benford</code>, <code>/api/onc/red</code>, <code>/api/onc/metodologia</code>, <code>/api/onc/calidad</code>,
           <code>/api/onc/validacion</code> y <code>/api/accesibilidad</code>.</p>
         <h3>Aviso</h3>
         <p>Los indicadores son aproximaciones estadísticas del riesgo de corrupción. No constituyen prueba de

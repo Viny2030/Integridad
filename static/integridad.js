@@ -504,8 +504,162 @@ function grafoFlujo(el) {
   el.appendChild(svg);
 }
 
+/** Layout de fuerzas determinista (sin librerias): repulsion entre todos los
+    nodos, resorte en cada arista y gravedad al centro. Mismas posiciones
+    iniciales cada vez, asi el mismo grafo siempre se dibuja igual. */
+function layoutFuerzas(nodos, aristas, W, H) {
+  const n = nodos.length, idx = new Map(nodos.map((d, i) => [d.id, i]));
+  const ang = Math.PI * (3 - Math.sqrt(5));  // espiral de Fibonacci
+  nodos.forEach((d, i) => { const r = 12 * Math.sqrt(i + 0.5); d.x = W / 2 + r * Math.cos(i * ang); d.y = H / 2 + r * Math.sin(i * ang); });
+  const pares = aristas.map((a) => [idx.get(a.origen), idx.get(a.destino)]);
+  const largo = Math.max(45, Math.min(150, 1300 / Math.sqrt(n)));
+  for (let it = 0, t = 1; it < 320; it++, t *= 0.988) {
+    const dx = new Float64Array(n), dy = new Float64Array(n);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      let x = nodos[i].x - nodos[j].x, y = nodos[i].y - nodos[j].y;
+      const d2 = Math.max(x * x + y * y, 1), f = (largo * largo) / d2;
+      x *= f; y *= f; dx[i] += x; dy[i] += y; dx[j] -= x; dy[j] -= y;
+    }
+    for (const [i, j] of pares) {
+      const x = nodos[j].x - nodos[i].x, y = nodos[j].y - nodos[i].y, d = Math.sqrt(x * x + y * y) || 1;
+      const f = (d - largo) / d * 0.5;
+      dx[i] += x * f; dy[i] += y * f; dx[j] -= x * f; dy[j] -= y * f;
+    }
+    for (let i = 0; i < n; i++) {
+      dx[i] += (W / 2 - nodos[i].x) * 0.01; dy[i] += (H / 2 - nodos[i].y) * 0.01;
+      const m = Math.sqrt(dx[i] * dx[i] + dy[i] * dy[i]) || 1, paso = Math.min(m, 30 * t);
+      nodos[i].x += dx[i] / m * paso; nodos[i].y += dy[i] / m * paso;
+    }
+  }
+  // encuadrar en el lienzo
+  const xs = nodos.map((d) => d.x), ys = nodos.map((d) => d.y), M = 60;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min((W - 2 * M) / Math.max(x1 - x0, 1), (H - 2 * M) / Math.max(y1 - y0, 1), 1.6);
+  nodos.forEach((d) => { d.x = W / 2 + (d.x - (x0 + x1) / 2) * k; d.y = H / 2 + (d.y - (y0 + y1) / 2) * k; });
+}
+
+const nombreCorto = (s, max = 34) => { s = String(s ?? "").replace(/^\d+\s*-\s*/, ""); return s.length > max ? s.slice(0, max - 1) + "…" : s; };
+const colorRojas = (pct) => pct >= 75 ? COLORES.rojo : pct >= 25 ? COLORES.ambar : "#64748b";
+
+function dibujarRed(el, g, alClic) {
+  const { nodos, aristas } = g;
+  if (!aristas.length) { el.innerHTML = vacio("No hay adjudicaciones para ese filtro."); return; }
+  const W = 900, H = Math.min(760, 420 + 2 * nodos.length);
+  layoutFuerzas(nodos, aristas, W, H);
+  const porId = new Map(nodos.map((d) => [d.id, d]));
+  const maxMontoA = Math.max(...aristas.map((a) => a.monto_ars || 0), 1);
+  const maxMontoN = Math.max(...nodos.map((d) => d.monto_ars || 0), 1);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "grafo red", role: "img",
+    "aria-label": `Red de ${nodos.length} nodos y ${aristas.length} aristas entre organismos y proveedores` });
+  for (const a of aristas) {
+    const s = porId.get(a.origen), p = porId.get(a.destino);
+    svg.appendChild(svgEl("line", { x1: s.x, y1: s.y, x2: p.x, y2: p.y, stroke: colorRojas(a.pct_bandera_roja),
+      "stroke-width": (0.8 + 9 * Math.sqrt((a.monto_ars || 0) / maxMontoA)).toFixed(1), "stroke-opacity": 0.6,
+      "stroke-linecap": "round", class: "arista" },
+      `${nombreCorto(s.nombre, 60)} → ${p.nombre}\n${num(a.procesos)} procesos · ${pesos(a.monto_ars)}` +
+      `\n${num(a.pct_gasto_saf, 1)}% del gasto del organismo · ${num(a.pct_bandera_roja, 1)}% con bandera roja` +
+      `\níndice promedio ${num(a.indice_promedio, 1)}`));
+  }
+  // etiquetas de mayor a menor monto (organismos primero); se omite la que
+  // pisaria a otra ya puesta: el nombre completo queda en el tooltip
+  const puestas = [];
+  const conEtiqueta = new Set();
+  for (const d of [...nodos].sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "organismo" ? -1 : 1)
+      || b.monto_ars - a.monto_ars)) {
+    const r = 5 + 17 * Math.sqrt((d.monto_ars || 0) / maxMontoN);
+    const ancho = (d.tipo === "organismo" ? 6.6 : 5.8) * nombreCorto(d.nombre, d.tipo === "organismo" ? 30 : 24).length;
+    const caja = { x0: d.x - ancho / 2, x1: d.x + ancho / 2, y0: d.y - r - 16, y1: d.y - r - 2 };
+    if (puestas.some((c) => c.x0 < caja.x1 && caja.x0 < c.x1 && c.y0 < caja.y1 && caja.y0 < c.y1)) continue;
+    if (d.tipo === "proveedor" && conEtiqueta.size >= 40) continue;
+    puestas.push(caja);
+    conEtiqueta.add(d.id);
+  }
+  for (const d of nodos) {
+    const r = 5 + 17 * Math.sqrt((d.monto_ars || 0) / maxMontoN);
+    const roja9 = d.tipo === "proveedor" && d.ind_mercados_distintos !== null && d.ind_mercados_distintos !== undefined
+      && d.ind_mercados_distintos < 25;
+    const gN = svgEl("g", { class: "nodo clic", tabindex: 0, role: "button" },
+      `${d.nombre}\n${d.tipo === "organismo" ? "SAF " : "CUIT "}${d.clave}\n${num(d.procesos)} procesos · ${pesos(d.monto_ars)}` +
+      `\n${num(d.grado)} ${d.tipo === "organismo" ? "proveedores" : "organismos"} en este grafo` +
+      (d.tipo === "proveedor" ? `\nmercados distintos (9): ${d.ind_mercados_distintos ?? "—"}` : "") + "\nclic: ver su red");
+    gN.appendChild(d.tipo === "organismo"
+      ? svgEl("rect", { x: d.x - r, y: d.y - r, width: 2 * r, height: 2 * r, rx: 3, fill: COLORES.azul, "fill-opacity": 0.85,
+          stroke: "#bfdbfe", "stroke-width": 1 })
+      : svgEl("circle", { cx: d.x, cy: d.y, r, fill: COLORES.cyan, "fill-opacity": 0.8,
+          stroke: roja9 ? COLORES.rojo : "#0e7490", "stroke-width": roja9 ? 3 : 1 }));
+    if (conEtiqueta.has(d.id)) {
+      const t = svgEl("text", { x: d.x, y: d.y - r - 4, "text-anchor": "middle", class: "etiqueta-red" + (d.tipo === "organismo" ? " org" : "") });
+      t.textContent = nombreCorto(d.nombre, d.tipo === "organismo" ? 30 : 24);
+      gN.appendChild(t);
+    }
+    const ir = () => alClic(d);
+    gN.addEventListener("click", ir);
+    gN.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ir(); } });
+    svg.appendChild(gN);
+  }
+  el.innerHTML = "";
+  el.appendChild(svg);
+}
+
+const red = { historial: [] };
+async function cargarRed(params, titulo, empujar = true) {
+  const el = $("#grafo-red");
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v !== undefined && v !== null));
+  if (empujar) red.historial.push({ params, titulo });
+  const form = $("#form-red");
+  form.saf.value = params.saf || ""; form.cuit.value = params.cuit || "";
+  if (params.limit) form.limit.value = [...form.limit.options].some((o) => o.value == params.limit) ? params.limit : "300";
+  cargando(el, MSG_PRIMER_CALCULO);
+  try {
+    const g = await api("/api/onc/red?" + q);
+    const atras = red.historial.length > 1 ? `<button type="button" class="secundario" id="red-atras">← volver</button>` : "";
+    el.innerHTML = `<div class="red-cabecera">${atras}<strong>${esc(titulo)}</strong>
+      <span class="nota">${num(g.nodos.length)} nodos · ${num(g.aristas.length)} aristas</span></div><div class="red-lienzo"></div>`;
+    $("#red-atras", el)?.addEventListener("click", () => {
+      red.historial.pop();
+      const prev = red.historial[red.historial.length - 1];
+      cargarRed(prev.params, prev.titulo, false);
+    });
+    dibujarRed($(".red-lienzo", el), g, (d) => d.tipo === "organismo"
+      ? cargarRed({ saf: d.clave, limit: 40 }, `Red del organismo ${nombreCorto(d.nombre, 60)}`)
+      : cargarRed({ cuit: d.clave, limit: 300 }, `Red del proveedor ${d.nombre}`));
+    if (g.aristas.length) {
+      el.insertAdjacentHTML("beforeend", `<details><summary>Tabla de aristas</summary>${tabla([
+        { k: "origen", t: "Organismo", f: (v) => esc(nombreCorto(g.nodos.find((n) => n.id === v)?.nombre, 60)) },
+        { k: "destino", t: "Proveedor", f: (v) => esc(g.nodos.find((n) => n.id === v)?.nombre) },
+        { k: "procesos", t: "Procesos", cls: "num", f: (x) => num(x) },
+        { k: "monto_ars", t: "Monto", cls: "num", f: pesos },
+        { k: "pct_gasto_saf", t: "% del gasto del SAF", cls: "num", f: (x) => num(x, 1) + "%" },
+        { k: "pct_bandera_roja", t: "% con bandera roja", cls: "num", f: (x) => num(x, 1) + "%" },
+        { k: "indice_promedio", t: "Índice", cls: "num", f: (x) => score(x) },
+      ], g.aristas)}</details>`);
+    }
+  } catch (e) { error(el, e, () => cargarRed(params, titulo, false)); }
+}
+
+async function cargarEjemplosRed() {
+  const el = $("#red-ejemplos");
+  try {
+    const ejemplos = await api("/api/onc/red/ejemplos");
+    el.innerHTML = `<span class="nota">Ejemplos:</span>` + ejemplos.map((e, i) =>
+      `<button type="button" class="ejemplo" data-i="${i}" title="${esc(e.descripcion)}">${esc(e.titulo)}</button>`).join("");
+    el.querySelectorAll("button.ejemplo").forEach((b) => b.addEventListener("click", () => {
+      const e = ejemplos[b.dataset.i];
+      red.historial = [];
+      cargarRed(e.parametros, e.titulo);
+      $("#red-descripcion")?.remove();
+      el.insertAdjacentHTML("beforeend", `<p class="nota" id="red-descripcion">${esc(e.descripcion)}</p>`);
+    }));
+    return ejemplos;
+  } catch (e) { el.innerHTML = ""; return []; }
+}
+
 async function cargarGrafos() {
   grafoFlujo($("#grafo-flujo"));
+  const ejemplos = await cargarEjemplosRed();
+  red.historial = [];
+  const primero = ejemplos[0] || { parametros: { limit: 20 }, titulo: "Las 20 relaciones de mayor monto" };
+  cargarRed(primero.parametros, primero.titulo);
   const el = $("#grafo-correlaciones");
   cargando(el, MSG_PRIMER_CALCULO);
   try {
@@ -542,6 +696,14 @@ function mostrar(panel) {
 document.addEventListener("DOMContentLoaded", () => {
   $("#form-procesos").addEventListener("submit", (e) => { e.preventDefault(); cargarProcesos(); });
   $("#form-organismos").addEventListener("submit", (e) => { e.preventDefault(); cargarOrganismos(); });
+  $("#form-red").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target, saf = f.saf.value.trim(), cuit = f.cuit.value.replace(/\D/g, "");
+    red.historial = [];
+    cargarRed({ saf, cuit, limit: f.limit.value },
+      saf || cuit ? `Red ${saf ? "del SAF " + saf : ""}${saf && cuit ? " y " : ""}${cuit ? "del CUIT " + cuit : ""}`
+        : `Las ${f.limit.value} relaciones de mayor monto`);
+  });
   $("#menu-btn").addEventListener("click", () => $("#sidebar").classList.toggle("abierto"));
   document.querySelectorAll("#panel-manual [data-idioma]").forEach((b) =>
     b.addEventListener("click", () => idiomaManual(b.dataset.idioma)));

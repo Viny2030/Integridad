@@ -17,8 +17,9 @@ dentro de una sola transaccion: nunca queda una mezcla de dos calculos):
   onc_organismos   resumen por SAF para cada ejercicio y para "todos"
   onc_proveedores  indicador 9 por proveedor
   onc_benford      indicador 7 por unidad compradora
+  onc_red          aristas organismo (SAF) - proveedor (grafos del sitio)
   onc_documentos   clave -> JSON: metodologia, calidad, validacion, resumen,
-                   publicacion
+                   red_ejemplos, publicacion
 """
 import json
 import math
@@ -95,12 +96,14 @@ def preparar(resultado: dict) -> tuple:
         "onc_proveedores": resultado["proveedores"].reset_index(drop=True),
         "onc_benford": resultado["benford_compradores"].reset_index(drop=True).assign(
             orden=lambda d: range(len(d))),
+        "onc_red": oi.ordenar_red(resultado["red"]),
     }
     documentos = {
         "metodologia": oi.metodologia(resultado),
         "calidad": resultado["calidad_datos"],
         "validacion": resultado["validacion"],
         "resumen": oi.resumen_general(procesos),
+        "red_ejemplos": oi.ejemplos_red(resultado["red"], procesos),
         "publicacion": {"publicado_en": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                         "procesos": int(len(procesos))},
     }
@@ -112,6 +115,8 @@ INDICES = [
     ("ix_onc_procesos_saf", "onc_procesos", "nro_saf"),
     ("ix_onc_procesos_indice", "onc_procesos", "indice_integridad"),
     ("ix_onc_organismos_filtro", "onc_organismos", "filtro_ejercicio"),
+    ("ix_onc_red_saf", "onc_red", "nro_saf"),
+    ("ix_onc_red_cuit", "onc_red", "cuit"),
 ]
 
 
@@ -190,3 +195,20 @@ def leer_proveedores(engine, limite: int = 100) -> pd.DataFrame:
 def leer_benford(engine) -> pd.DataFrame:
     df = _leer(engine, "onc_benford", "SELECT * FROM onc_benford ORDER BY orden", {})
     return df.drop(columns=["orden"], errors="ignore")
+
+
+def leer_red(engine, saf: str = None, cuit: str = None, limite: int = 20) -> pd.DataFrame:
+    """Mismo orden y recorte que indicadores.onc_integridad.aristas_red."""
+    from indicadores.onc_integridad import COLUMNAS_RED, LIMITE_RED
+    filtros, params = [], {"limite": max(0, min(limite, LIMITE_RED))}
+    if saf:
+        filtros.append("nro_saf = :saf")
+        params["saf"] = str(saf)
+    if cuit:
+        filtros.append("cuit = :cuit")
+        params["cuit"] = str(cuit)
+    donde = f"WHERE {' AND '.join(filtros)} " if filtros else ""
+    sql = (f"SELECT * FROM onc_red {donde}"
+           "ORDER BY monto_ars IS NULL, monto_ars DESC, nro_saf, cuit LIMIT :limite")
+    df = _leer(engine, "onc_red", sql, params)
+    return df.reindex(columns=COLUMNAS_RED) if not df.empty else pd.DataFrame(columns=COLUMNAS_RED)
