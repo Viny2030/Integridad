@@ -377,10 +377,156 @@ async function cargarFuentes() {
   } catch (e) { error(el, e, cargarFuentes); }
 }
 
+// ─── grafos (SVG sin librerias) ───────────────────────────────────────────
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs = {}, titulo = "") {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (titulo) { const t = document.createElementNS(SVG_NS, "title"); t.textContent = titulo; el.appendChild(t); }
+  return el;
+}
+
+/** Red de correlaciones: nodos = indicadores en circulo, aristas = Spearman. */
+function grafoCorrelaciones(el, v) {
+  const claves = Object.keys(INDICADORES).filter((k) => v.por_indicador?.[k]);
+  if (claves.length < 2) { el.innerHTML = vacio("No hay indicadores suficientes para armar la red."); return; }
+  const W = 640, H = 440, cx = W / 2, cy = H / 2, R = 160;
+  const pos = Object.fromEntries(claves.map((k, i) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / claves.length;
+    return [k, { x: cx + R * Math.cos(a), y: cy + R * Math.sin(a), a }];
+  }));
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "grafo", role: "img",
+    "aria-label": "Red de correlaciones de Spearman entre los indicadores" });
+  const pares = (v.pares || []).filter((p) => pos[p.indicador_a] && pos[p.indicador_b] && Math.abs(p.spearman) >= 0.05)
+    .sort((a, b) => Math.abs(a.spearman) - Math.abs(b.spearman));
+  for (const p of pares) {
+    const a = pos[p.indicador_a], b = pos[p.indicador_b], r = p.spearman;
+    const color = Math.abs(r) >= 0.9 ? COLORES.rojo : r >= 0 ? COLORES.azul : COLORES.ambar;
+    const nombre = (k) => `${INDICADORES[k].n}. ${INDICADORES[k].etiqueta || INDICADORES[k].nombre}`;
+    svg.appendChild(svgEl("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: color,
+      "stroke-width": (1 + 11 * Math.abs(r)).toFixed(1), "stroke-opacity": (0.35 + 0.6 * Math.abs(r)).toFixed(2),
+      "stroke-linecap": "round", class: "arista" },
+      `${nombre(p.indicador_a)} ↔ ${nombre(p.indicador_b)}\nSpearman r = ${num(r, 3)} · ${num(p.procesos)} procesos`));
+    // la etiqueta del valor solo en las aristas que se notan
+    if (Math.abs(r) >= 0.2) {
+      const t = svgEl("text", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 4, class: "valor-arista", "text-anchor": "middle" });
+      t.textContent = num(r, 2);
+      svg.appendChild(t);
+    }
+  }
+  const pcts = claves.map((k) => v.por_indicador[k].pct_bandera_roja ?? 0);
+  const maxPct = Math.max(...pcts, 1);
+  claves.forEach((k) => {
+    const { x, y, a } = pos[k], ind = INDICADORES[k], d = v.por_indicador[k];
+    const radio = 16 + 22 * Math.sqrt((d.pct_bandera_roja ?? 0) / maxPct);
+    const g = svgEl("g", { class: "nodo" }, `${ind.n}. ${ind.nombre}\n% con bandera roja: ${num(d.pct_bandera_roja, 2)}%\n` +
+      `media: ${num(d.media, 1)} · ${num(d.procesos_con_valor)} procesos`);
+    g.appendChild(svgEl("circle", { cx: x, cy: y, r: radio.toFixed(1), fill: COLORES.grilla,
+      stroke: d.pct_bandera_roja > 0 ? COLORES.rojo : COLORES.cyan, "stroke-width": 2 }));
+    const n = svgEl("text", { x, y: y + 5, "text-anchor": "middle", class: "num-nodo" });
+    n.textContent = ind.n;
+    g.appendChild(n);
+    const ex = x + (radio + 10) * Math.cos(a), ey = y + (radio + 10) * Math.sin(a);
+    const ancla = Math.abs(Math.cos(a)) < 0.3 ? "middle" : Math.cos(a) > 0 ? "start" : "end";
+    const et = svgEl("text", { x: ex, y: ey + (Math.sin(a) > 0.3 ? 12 : Math.sin(a) < -0.3 ? -4 : 4),
+      "text-anchor": ancla, class: "etiqueta-nodo" });
+    et.textContent = ind.etiqueta || ind.nombre;
+    g.appendChild(et);
+    svg.appendChild(g);
+  });
+  el.innerHTML = "";
+  el.appendChild(svg);
+  const alerta = v.pares_con_alerta?.length;
+  el.insertAdjacentHTML("beforeend", `<p class="nota">${alerta
+    ? `${num(alerta)} par(es) colineales: esos indicadores miden casi lo mismo.`
+    : "Ningún par llega a |r| ≥ 0,9: cada indicador aporta información propia al índice."}</p>
+    <details><summary>Tabla de correlaciones</summary>${tabla([
+      { k: "indicador_a", t: "Indicador A", f: (k) => `${INDICADORES[k]?.n}. ${esc(INDICADORES[k]?.nombre ?? k)}` },
+      { k: "indicador_b", t: "Indicador B", f: (k) => `${INDICADORES[k]?.n}. ${esc(INDICADORES[k]?.nombre ?? k)}` },
+      { k: "spearman", t: "Spearman", cls: "num", f: (x) => num(x, 3) },
+      { k: "procesos", t: "Procesos", cls: "num", f: (x) => num(x) },
+    ], [...(v.pares || [])].sort((a, b) => Math.abs(b.spearman) - Math.abs(a.spearman)))}</details>`);
+}
+
+/** Flujo de datos: grafo dirigido en columnas fuente -> dato -> indicador -> indice. */
+const FLUJO = {
+  columnas: [
+    [["conv", "Convocatorias COMPR.AR", "fuente"], ["adj", "Adjudicaciones COMPR.AR", "fuente"],
+      ["bcra", "Tipo de cambio BCRA", "ref"], ["fer", "Feriados nacionales", "ref"]],
+    [["tipo", "Tipo de procedimiento", "dato"], ["fechas", "Fechas (publ., apertura, adj.)", "dato"],
+      ["montos", "Montos en pesos", "dato"], ["prov", "Proveedor (CUIT) y rubro", "dato"]],
+    Object.entries(INDICADORES).map(([k, i]) => [k, `${i.n}. ${i.etiqueta || i.nombre}`, "ind"]),
+    [["indice", "Índice de integridad", "fin"], ["banderas", "Banderas rojas (< 25)", "fin"]],
+  ],
+  aristas: [
+    ["conv", "tipo"], ["conv", "fechas"], ["adj", "fechas"], ["adj", "montos"], ["adj", "prov"], ["bcra", "montos"],
+    ["fer", "fechas"], ["tipo", "ind_tipo_procedimiento"], ["fechas", "ind_plazo_publicacion"],
+    ["fechas", "ind_plazo_decision"], ["tipo", "ind_plazo_publicacion"], ["tipo", "ind_plazo_decision"],
+    ["montos", "ind_benford"], ["montos", "ind_participacion_proveedor"], ["prov", "ind_participacion_proveedor"],
+    ["prov", "ind_mercados_distintos"],
+    ...Object.keys(INDICADORES).flatMap((k) => [[k, "indice"], [k, "banderas"]]),
+  ],
+};
+function grafoFlujo(el) {
+  const W = 900, colX = [20, 250, 480, 720], anchoNodo = [180, 180, 200, 165], altoNodo = 34;
+  const H = Math.max(...FLUJO.columnas.map((c) => c.length)) * 52 + 20;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "grafo flujo", role: "img",
+    "aria-label": "Flujo de datos desde las fuentes hasta el índice de integridad" });
+  const defs = svgEl("defs");
+  const marca = svgEl("marker", { id: "flecha", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" });
+  marca.appendChild(svgEl("path", { d: "M0,0 L10,5 L0,10 z", fill: COLORES.texto }));
+  defs.appendChild(marca);
+  svg.appendChild(defs);
+  const pos = {};
+  FLUJO.columnas.forEach((col, c) => {
+    const paso = (H - 20) / col.length;
+    col.forEach(([id], i) => { pos[id] = { x: colX[c], y: 10 + paso * i + (paso - altoNodo) / 2, w: anchoNodo[c] }; });
+  });
+  for (const [a, b] of FLUJO.aristas) {
+    const p = pos[a], q = pos[b];
+    const x1 = p.x + p.w, y1 = p.y + altoNodo / 2, x2 = q.x - 2, y2 = q.y + altoNodo / 2, m = (x1 + x2) / 2;
+    svg.appendChild(svgEl("path", { d: `M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`, fill: "none",
+      stroke: COLORES.texto, "stroke-opacity": 0.45, "stroke-width": 1.3, "marker-end": "url(#flecha)" }));
+  }
+  const estilo = { fuente: [COLORES.azul, ""], ref: [COLORES.texto, "4 3"], ind: [COLORES.cyan, ""],
+    fin: [COLORES.verde, ""], dato: [COLORES.texto, ""] };
+  FLUJO.columnas.flat().forEach(([id, texto, tipo]) => {
+    const p = pos[id], [color, guiones] = estilo[tipo];
+    const g = svgEl("g", { class: "nodo" }, texto);
+    g.appendChild(svgEl("rect", { x: p.x, y: p.y, width: p.w, height: altoNodo, rx: 7, fill: "#131d35",
+      stroke: color, "stroke-width": 1.5, "stroke-dasharray": guiones }));
+    const t = svgEl("text", { x: p.x + p.w / 2, y: p.y + altoNodo / 2 + 4, "text-anchor": "middle", class: "etiqueta-flujo" });
+    t.textContent = texto.length > 30 ? texto.slice(0, 29) + "…" : texto;
+    g.appendChild(t);
+    svg.appendChild(g);
+  });
+  el.innerHTML = "";
+  el.appendChild(svg);
+}
+
+async function cargarGrafos() {
+  grafoFlujo($("#grafo-flujo"));
+  const el = $("#grafo-correlaciones");
+  cargando(el, MSG_PRIMER_CALCULO);
+  try {
+    grafoCorrelaciones(el, await api("/api/onc/validacion"));
+  } catch (e) { error(el, e, cargarGrafos); }
+}
+
+// ─── manual: español / ingles ─────────────────────────────────────────────
+function idiomaManual(idioma) {
+  const en = idioma === "en";
+  document.querySelectorAll("#panel-manual [data-lang-es]").forEach((n) => { n.hidden = en; });
+  document.querySelectorAll("#panel-manual [data-lang-en]").forEach((n) => { n.hidden = !en; });
+  document.querySelectorAll("#panel-manual [data-idioma]").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.idioma === idioma)));
+  try { localStorage.setItem("integridad.idioma_manual", idioma); } catch (_) { /* modo privado */ }
+}
+
 // ─── navegacion ───────────────────────────────────────────────────────────
 const CARGAS = { resumen: cargarResumen, procesos: cargarProcesos, organismos: cargarOrganismos,
-  proveedores: cargarProveedores, benford: cargarBenford, metodologia: cargarMetodologia,
-  calidad: cargarCalidad, fuentes: cargarFuentes, acerca: null };
+  proveedores: cargarProveedores, benford: cargarBenford, grafos: cargarGrafos, metodologia: cargarMetodologia,
+  calidad: cargarCalidad, fuentes: cargarFuentes, manual: null, acerca: null };
 const cargados = new Set();
 
 function mostrar(panel) {
@@ -397,6 +543,11 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#form-procesos").addEventListener("submit", (e) => { e.preventDefault(); cargarProcesos(); });
   $("#form-organismos").addEventListener("submit", (e) => { e.preventDefault(); cargarOrganismos(); });
   $("#menu-btn").addEventListener("click", () => $("#sidebar").classList.toggle("abierto"));
+  document.querySelectorAll("#panel-manual [data-idioma]").forEach((b) =>
+    b.addEventListener("click", () => idiomaManual(b.dataset.idioma)));
+  let idioma = null;
+  try { idioma = localStorage.getItem("integridad.idioma_manual"); } catch (_) { /* modo privado */ }
+  idiomaManual(idioma || ((navigator.language || "es").startsWith("es") ? "es" : "en"));
   window.addEventListener("hashchange", () => mostrar(location.hash.slice(1)));
   mostrar(location.hash.slice(1) || "resumen");
 });

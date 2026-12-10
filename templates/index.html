@@ -26,7 +26,9 @@
     <a href="#organismos" data-panel="organismos">Organismos</a>
     <a href="#proveedores" data-panel="proveedores">Proveedores</a>
     <a href="#benford" data-panel="benford">Ley de Benford</a>
+    <a href="#grafos" data-panel="grafos">Grafos</a>
     <div class="grupo">Método</div>
+    <a href="#manual" data-panel="manual">Manual · Guide</a>
     <a href="#metodologia" data-panel="metodologia">Metodología</a>
     <a href="#calidad" data-panel="calidad">Calidad y validación</a>
     <a href="#fuentes" data-panel="fuentes">Fuentes</a>
@@ -93,6 +95,228 @@
         cada unidad compradora con la esperada por la ley de Benford. Alerta solo si el desvío es
         <strong>significativo</strong> (chi-cuadrado) <strong>y relevante</strong> (MAD de Nigrini).</p>
       <div id="benford-contenido"></div>
+    </section>
+
+    <!-- ─── GRAFOS ─── -->
+    <section class="panel" id="panel-grafos">
+      <h2>Grafos</h2>
+      <p class="lead">Dos redes para leer el sistema de indicadores de un vistazo: cómo se relacionan entre sí
+        sobre los datos reales, y de dónde sale cada uno.</p>
+      <div class="card grafo-card">
+        <h3>Red de correlaciones entre indicadores</h3>
+        <p class="nota">Cada nodo es un indicador de D2.2; cada arista, la correlación de Spearman entre los
+          puntajes de dos indicadores sobre los mismos procesos. Más gruesa = correlación más fuerte.
+          <span class="leyenda"><i style="background:var(--accent-blue)"></i>positiva</span>
+          <span class="leyenda"><i style="background:var(--accent-amber)"></i>negativa</span>
+          <span class="leyenda"><i style="background:var(--accent-red)"></i>colineal (|r| ≥ 0,9)</span>
+          El tamaño del nodo es el % de procesos con bandera roja en ese indicador. Pasá el cursor por nodos y
+          aristas para ver los valores; se ocultan las aristas con |r| &lt; 0,05.</p>
+        <div id="grafo-correlaciones"></div>
+      </div>
+      <div class="card grafo-card">
+        <h3>Flujo de datos: de la fuente al índice</h3>
+        <p class="nota">Qué datos alimentan cada indicador calculado y cómo se combinan en el índice de
+          integridad. Las fuentes punteadas son de referencia (conversión de moneda y calendario).</p>
+        <div id="grafo-flujo"></div>
+      </div>
+    </section>
+
+    <!-- ─── MANUAL ─── -->
+    <section class="panel" id="panel-manual">
+      <div class="manual-cabecera">
+        <h2 data-lang-es>Manual de uso</h2>
+        <h2 data-lang-en hidden>User guide</h2>
+        <div class="idioma" role="group" aria-label="Idioma / Language">
+          <button type="button" data-idioma="es" aria-pressed="true">Español</button>
+          <button type="button" data-idioma="en" aria-pressed="false">English</button>
+        </div>
+      </div>
+
+      <div class="prosa manual" lang="es" data-lang-es>
+        <h3>1. Qué es integridad.</h3>
+        <p>integridad. calcula, para cada proceso de compra de bienes y servicios de la Administración Pública
+          Nacional publicado en COMPR.AR, los indicadores de riesgo de corrupción de la metodología
+          iMonitor 2.0 / opentender (documento D2.2 del Government Transparency Institute, 2025). El objetivo es
+          ordenar miles de procesos para saber cuáles conviene revisar primero.</p>
+
+        <h3>2. Cómo leer los puntajes</h3>
+        <ul>
+          <li>Escala 0–100: <span class="score verde">100</span> sin señal, <span class="score ambar">50</span>
+            señal leve, <span class="score rojo">0</span> señal de riesgo. Algunos indicadores tienen valores
+            intermedios.</li>
+          <li><strong>Bandera roja</strong>: puntaje menor a 25 en un indicador.</li>
+          <li><strong>Índice de integridad</strong>: promedio simple de los indicadores que se pudieron calcular
+            para el proceso. «—» significa que ese indicador no es calculable para ese proceso.</li>
+          <li>Un puntaje bajo es una señal para revisar a mano, <strong>no una prueba</strong> de una
+            irregularidad.</li>
+        </ul>
+
+        <h3>3. Los seis indicadores calculados</h3>
+        <ul>
+          <li><strong>3. Procedimiento no abierto</strong>: contratación directa u otro procedimiento sin
+            competencia abierta.</li>
+          <li><strong>4. Plazo de publicación</strong>: días hábiles entre la publicación y la apertura de
+            ofertas; un plazo muy corto limita la competencia, y uno por debajo del mínimo legal vale 0.</li>
+          <li><strong>5. Plazo de decisión</strong>: días hábiles entre la apertura y la adjudicación; plazos
+            atípicos (muy cortos o muy largos) son una señal.</li>
+          <li><strong>7. Ley de Benford</strong>: desvío del primer dígito de los montos adjudicados por cada
+            unidad compradora, si es significativo (chi-cuadrado) y relevante (MAD de Nigrini).</li>
+          <li><strong>8. Participación del proveedor</strong>: qué parte del gasto anual de un comprador se lleva
+            un mismo proveedor.</li>
+          <li><strong>9. Mercados distintos</strong>: rubros distintos en los que gana un proveedor en relación
+            con la cantidad de procesos que gana.</li>
+        </ul>
+        <p>Los indicadores 1, 2, 6, 10 y 11 de D2.2 no se calculan: COMPR.AR no publica la cantidad de ofertas,
+          los domicilios de los proveedores ni los pliegos en texto. El detalle está en <a href="#metodologia">Metodología</a>.</p>
+
+        <h3>4. Recorrido por las secciones</h3>
+        <ul>
+          <li><a href="#resumen">Resumen</a>: totales, evolución por ejercicio y banderas rojas por indicador.</li>
+          <li><a href="#procesos">Procesos</a>: ranking del índice más bajo al más alto. Filtrá por ejercicio y
+            número de SAF; subí el mínimo de indicadores para un ranking más robusto. Pasá el cursor por cada
+            puntaje para ver de qué indicador es.</li>
+          <li><a href="#organismos">Organismos</a>: promedio de cada indicador por SAF. Bajar el mínimo de
+            procesos muestra más organismos, pero con más ruido.</li>
+          <li><a href="#proveedores">Proveedores</a>: el indicador 9 por proveedor (5 procesos o más).</li>
+          <li><a href="#benford">Ley de Benford</a>: el indicador 7 por unidad compradora (30 montos o más).</li>
+          <li><a href="#grafos">Grafos</a>: red de correlaciones entre indicadores y flujo de datos.</li>
+          <li><a href="#calidad">Calidad y validación</a>: errores de los datos, faltantes y colinealidad.</li>
+          <li><a href="#fuentes">Fuentes</a>: accesibilidad de cada fuente según D2.2.</li>
+        </ul>
+
+        <h3>5. Un caso de uso paso a paso</h3>
+        <ol>
+          <li>En <a href="#organismos">Organismos</a>, elegí un ejercicio y buscá el SAF con índice más bajo o
+            con mayor % de procesos con bandera roja.</li>
+          <li>En <a href="#procesos">Procesos</a>, filtrá por ese SAF y mirá qué indicadores están en rojo.</li>
+          <li>Buscá el número de proceso en COMPR.AR para ver los pliegos, las ofertas y el acto de adjudicación.</li>
+          <li>Si la señal se sostiene, seguí con un análisis de escritorio (perfil de la empresa, documentos) y,
+            si corresponde, con el monitoreo de la ejecución del contrato, como propone iMonitor.</li>
+        </ol>
+
+        <h3>6. API de datos abiertos</h3>
+        <p>Todo lo que muestra el sitio sale de una API JSON pública. Ejemplos:</p>
+        <pre class="codigo">GET /api/onc/resumen
+GET /api/onc/procesos?ejercicio=2024&amp;saf=337&amp;minimo_indicadores=3&amp;limit=200
+GET /api/onc/organismos?ejercicio=2024&amp;minimo_procesos=30
+GET /api/onc/proveedores?limit=100
+GET /api/onc/benford
+GET /api/onc/metodologia · /api/onc/calidad · /api/onc/validacion · /api/accesibilidad</pre>
+
+        <h3>7. Limitaciones</h3>
+        <ul>
+          <li>Solo cubre compras de la APN publicadas en COMPR.AR, desde 2016; el último ejercicio está
+            incompleto porque la ONC actualiza los datos cada seis meses.</li>
+          <li>Los umbrales de los plazos y de mercados distintos salen de los propios datos (cuantiles por tipo
+            de procedimiento): son relativos, no normativos.</li>
+          <li>Los montos en moneda extranjera se convierten a pesos con el tipo de cambio del BCRA.</li>
+        </ul>
+
+        <h3>8. Glosario</h3>
+        <ul>
+          <li><strong>SAF</strong>: servicio administrativo financiero, el organismo que compra.</li>
+          <li><strong>UOC</strong>: unidad operativa de contrataciones dentro del SAF.</li>
+          <li><strong>D2.2</strong>: «Corruption Risk Indicators in Public Procurement: An updated opentender.eu
+            framework», GTI, 2025.</li>
+          <li><strong>MAD</strong>: desvío absoluto medio respecto de la ley de Benford (criterio de Nigrini).</li>
+          <li><strong>Colinealidad</strong>: dos indicadores tan correlacionados (|r| ≥ 0,9) que miden lo mismo.</li>
+        </ul>
+      </div>
+
+      <div class="prosa manual" lang="en" data-lang-en hidden>
+        <h3>1. What integridad. is</h3>
+        <p>integridad. computes the corruption-risk indicators of the iMonitor 2.0 / opentender methodology
+          (deliverable D2.2, Government Transparency Institute, 2025) for every goods-and-services procurement
+          process of Argentina's National Public Administration published on COMPR.AR, the national
+          e-procurement platform. Its purpose is to rank thousands of processes so you know which ones to review
+          first.</p>
+
+        <h3>2. Reading the scores</h3>
+        <ul>
+          <li>Scale 0–100: <span class="score verde">100</span> no signal, <span class="score ambar">50</span>
+            mild signal, <span class="score rojo">0</span> risk signal. Some indicators take intermediate
+            values.</li>
+          <li><strong>Red flag</strong>: a score below 25 on an indicator.</li>
+          <li><strong>Integrity index</strong>: the simple average of the indicators that could be computed for
+            the process. "—" means that indicator cannot be computed for that process.</li>
+          <li>A low score is a prompt for manual review, <strong>not evidence</strong> of wrongdoing.</li>
+        </ul>
+
+        <h3>3. The six computed indicators</h3>
+        <ul>
+          <li><strong>3. Non-open procedure</strong>: direct award or another procedure without open
+            competition.</li>
+          <li><strong>4. Advertisement period</strong>: working days between publication and bid opening; a very
+            short period limits competition, and one below the legal minimum scores 0.</li>
+          <li><strong>5. Decision period</strong>: working days between bid opening and award; atypical periods
+            (very short or very long) are a signal.</li>
+          <li><strong>7. Benford's law</strong>: deviation of the first digit of each buying unit's award amounts,
+            flagged only when significant (chi-square) and relevant (Nigrini's MAD).</li>
+          <li><strong>8. Supplier share of buyer spending</strong>: how much of a buyer's annual spending goes to
+            a single supplier.</li>
+          <li><strong>9. Distinct markets</strong>: number of distinct product categories a supplier wins in,
+            relative to the number of processes it wins.</li>
+        </ul>
+        <p>D2.2 indicators 1, 2, 6, 10 and 11 are not computed: COMPR.AR does not publish the number of bids,
+          supplier addresses or tender documents as text. See <a href="#metodologia">Metodología</a>
+          (methodology) for details.</p>
+
+        <h3>4. Tour of the sections</h3>
+        <ul>
+          <li><a href="#resumen">Resumen</a> (summary): totals, trend by fiscal year and red flags by indicator.</li>
+          <li><a href="#procesos">Procesos</a> (processes): ranking from lowest to highest index. Filter by fiscal
+            year (<em>ejercicio</em>) and SAF number; raise the minimum number of indicators for a sturdier
+            ranking. Hover over each score to see which indicator it is.</li>
+          <li><a href="#organismos">Organismos</a> (agencies): average of each indicator by SAF. Lowering the
+            minimum number of processes shows more agencies, but noisier ones.</li>
+          <li><a href="#proveedores">Proveedores</a> (suppliers): indicator 9 by supplier (5 processes or more).</li>
+          <li><a href="#benford">Ley de Benford</a>: indicator 7 by buying unit (30 amounts or more).</li>
+          <li><a href="#grafos">Grafos</a> (graphs): indicator correlation network and data flow.</li>
+          <li><a href="#calidad">Calidad y validación</a> (quality and validation): data errors, missing values
+            and collinearity.</li>
+          <li><a href="#fuentes">Fuentes</a> (sources): accessibility of each source according to D2.2.</li>
+        </ul>
+
+        <h3>5. A step-by-step use case</h3>
+        <ol>
+          <li>In <a href="#organismos">Organismos</a>, pick a fiscal year and find the SAF with the lowest index
+            or the highest share of red-flagged processes.</li>
+          <li>In <a href="#procesos">Procesos</a>, filter by that SAF and check which indicators are red.</li>
+          <li>Look up the process number on COMPR.AR to see the tender documents, the bids and the award.</li>
+          <li>If the signal holds, continue with desk research (company profile, documents) and, where
+            relevant, contract-execution monitoring, as iMonitor recommends.</li>
+        </ol>
+
+        <h3>6. Open data API</h3>
+        <p>Everything on the site comes from a public JSON API. Examples:</p>
+        <pre class="codigo">GET /api/onc/resumen
+GET /api/onc/procesos?ejercicio=2024&amp;saf=337&amp;minimo_indicadores=3&amp;limit=200
+GET /api/onc/organismos?ejercicio=2024&amp;minimo_procesos=30
+GET /api/onc/proveedores?limit=100
+GET /api/onc/benford
+GET /api/onc/metodologia · /api/onc/calidad · /api/onc/validacion · /api/accesibilidad</pre>
+
+        <h3>7. Limitations</h3>
+        <ul>
+          <li>Covers only National Public Administration purchases published on COMPR.AR, from 2016; the latest
+            fiscal year is incomplete because the National Procurement Office (ONC) updates the data every six
+            months.</li>
+          <li>Thresholds for the time periods and distinct markets come from the data itself (quantiles by
+            procedure type): they are relative, not regulatory.</li>
+          <li>Foreign-currency amounts are converted to pesos at the Central Bank (BCRA) exchange rate.</li>
+        </ul>
+
+        <h3>8. Glossary</h3>
+        <ul>
+          <li><strong>SAF</strong> (<em>servicio administrativo financiero</em>): the buying agency.</li>
+          <li><strong>UOC</strong> (<em>unidad operativa de contrataciones</em>): procurement unit within a SAF.</li>
+          <li><strong>D2.2</strong>: "Corruption Risk Indicators in Public Procurement: An updated opentender.eu
+            framework", GTI, 2025.</li>
+          <li><strong>MAD</strong>: mean absolute deviation from Benford's law (Nigrini's criterion).</li>
+          <li><strong>Collinearity</strong>: two indicators so correlated (|r| ≥ 0.9) that they measure the same
+            thing.</li>
+        </ul>
+      </div>
     </section>
 
     <!-- ─── METODOLOGIA ─── -->

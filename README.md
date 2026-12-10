@@ -12,13 +12,24 @@ Todo dato externo se consume SOLO LECTURA, via API publica o scraping propio.
 `/` sirve una sola pagina (`templates/index.html`, `static/integridad.css`,
 `static/integridad.js`) con el mismo diseño que los demas sitios del
 ecosistema. Consume solo la API publica: Resumen (`/api/onc/resumen`),
-Procesos, Organismos, Proveedores, Ley de Benford, Metodologia (los 11
-indicadores de D2.2, alcance y variables minimas), Calidad y validacion,
-Fuentes (`/api/accesibilidad`) y Acerca de. Cada seccion carga sus datos al
+Procesos, Organismos, Proveedores, Ley de Benford, Grafos (red de
+correlaciones de Spearman entre indicadores, de `/api/onc/validacion`, y
+flujo fuente -> indicador -> indice; SVG sin librerias), Manual de uso en
+español e ingles (boton de idioma, recuerda la eleccion en localStorage),
+Metodologia (los 11 indicadores de D2.2, alcance y variables minimas),
+Calidad y validacion, Fuentes (`/api/accesibilidad`) y Acerca de. Cada seccion carga sus datos al
 abrirse, con estados de carga, vacio y error; el primer pedido calcula todo
 COMPR.AR (~20 s) y despues queda en memoria. `/api/status` responde sin
 calcular nada (healthcheck). Local: `python main.py` y abrir
 http://127.0.0.1:5012/.
+
+Con `DATABASE_URL` (PostgreSQL en Railway, o
+`sqlite:///data/procesado/integridad.db` en local), `/api/onc/*` lee lo que
+publico `python -m tareas.publicar_onc` (`almacen/onc.py`): arranque
+inmediato y poca memoria. Si la base esta configurada pero todavia no se
+publico, esos endpoints responden 503. Sin `DATABASE_URL` se calcula en
+memoria como antes. Hay que volver a publicar cuando la ONC actualice los
+datos (cada seis meses).
 
 ## Fases de construccion
 - Fase 0: perfiles.py + calidad_datos.py (sin scraper nuevo, usa API de contratos.)

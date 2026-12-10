@@ -146,6 +146,35 @@ td.texto { max-width: 340px; color: var(--text-secondary); }
 details { margin-top: 6px; }
 summary { cursor: pointer; color: var(--accent-cyan); font-size: 0.83rem; }
 
+/* ─── grafos ─── */
+.grafo-card { margin-bottom: 16px; }
+.grafo-card h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.grafo-card > .nota { margin-bottom: 10px; }
+.grafo { display: block; width: 100%; max-width: 760px; height: auto; margin: 6px auto; }
+.grafo.flujo { max-width: 1000px; }
+.grafo .nodo { cursor: default; }
+.grafo .arista:hover { stroke-opacity: 1; }
+.grafo .num-nodo { fill: var(--text-primary); font-family: var(--mono); font-weight: 700; font-size: 15px; pointer-events: none; }
+.grafo .etiqueta-nodo { fill: var(--text-secondary); font-size: 12px; }
+.grafo .valor-arista { fill: var(--text-primary); font-family: var(--mono); font-size: 10px; paint-order: stroke;
+  stroke: var(--bg-card); stroke-width: 3px; }
+.grafo .etiqueta-flujo { fill: var(--text-primary); font-size: 11px; }
+.leyenda { white-space: nowrap; margin-right: 8px; }
+.leyenda i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin: 0 4px 0 2px; }
+
+/* ─── manual ─── */
+.manual-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.idioma { display: inline-flex; border: 1px solid var(--border-bright); border-radius: 8px; overflow: hidden; }
+.idioma button { background: none; border: 0; color: var(--text-secondary); padding: 6px 14px; cursor: pointer;
+  font-family: var(--sans); font-size: 0.83rem; }
+.idioma button[aria-pressed="true"] { background: var(--accent-blue); color: #fff; }
+.manual h3 { color: var(--text-primary); margin: 22px 0 8px; font-size: 1rem; }
+.manual ol { padding-left: 22px; margin-bottom: 12px; }
+.manual li { margin-bottom: 4px; }
+.codigo { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+  font-family: var(--mono); font-size: 0.78rem; color: var(--text-primary); overflow-x: auto; margin-bottom: 12px; }
+[hidden] { display: none !important; }
+
 footer { color: var(--text-muted); font-size: 0.75rem; padding: 24px 28px; border-top: 1px solid var(--border); }
 
 @media (max-width: 900px) {
