@@ -75,3 +75,30 @@ def test_esquema_comprar_sin_filas_falla(monkeypatch):
     monkeypatch.setattr(re_.comprar, "obtener_datos_dia", lambda f: {"comprar": []})
     with pytest.raises(RuntimeError):
         re_.esquema_comprar()
+
+
+def test_cada_ficha_de_accesibilidad_con_estabilidad_pendiente_tiene_registro_diario():
+    # si una ficha dice "completar" y su nombre no esta en FUENTES, queda
+    # "observando (0 de 7 dias)" para siempre
+    from indicadores.accesibilidad import FICHA_ACCESIBILIDAD
+    pendientes = {f for f, c in FICHA_ACCESIBILIDAD.items() if c["estable_entre_requests"] == "completar"}
+    assert pendientes <= set(re_.FUENTES)
+
+
+def test_esquema_onc_lee_solo_el_encabezado(monkeypatch):
+    class Resp:
+        def __init__(self, url):
+            self.url = url
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def raise_for_status(self):
+            pass
+        def iter_content(self, chunk_size):
+            yield "﻿Número Procedimiento;Nro SAF\n1;2\n".encode("utf-8")
+            raise AssertionError("no deberia seguir leyendo")
+
+    monkeypatch.setattr(re_.requests, "get", lambda url, **kw: Resp(url))
+    assert re_.esquema_onc() == {"adjudicaciones": ["Número Procedimiento", "Nro SAF"],
+                                 "convocatorias": ["Número Procedimiento", "Nro SAF"]}

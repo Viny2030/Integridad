@@ -207,3 +207,24 @@ quedar por debajo por los empates.
   continuo, nunca llega a 0 a nivel UOC) y Benford (0,3% de procesos en
   rojo). Pesan en el promedio casi siempre como 100 y lo empujan hacia
   arriba; `/api/onc/metodologia` lo resume en `validacion`.
+
+### Accesibilidad, alcance y variables minimas, segun D2.2 (2026-12-10)
+- Accesibilidad (5.2.4): `/api/accesibilidad` usa ahora las cuatro
+  categorias de D2.2, definidas por el formato: ESTRUCTURADO (bulk o API a
+  csv/json), SEMI_ESTRUCTURADO (HTML scrapeable), NO_LEGIBLE_POR_MAQUINA y
+  SIN_PUBLICACION. La escala anterior mezclaba formato con documentacion y
+  headers; con D2.2, contratos. pasa a ESTRUCTURADO (el User-Agent sigue
+  informado aparte) y BORA y comprar.gob.ar a SEMI_ESTRUCTURADO. Se suman
+  las fuentes que usan los indicadores iMonitor: COMPR.AR de datos.gob.ar,
+  BCRA y ArgentinaDatos, tambien al registro diario de esquemas (de
+  COMPR.AR solo se lee el encabezado de cada CSV).
+- Alcance y profundidad (5.2.1, 5.2.2): `alcance` en `/api/onc/metodologia`
+  dice que cubre (bienes y servicios de la APN en COMPR.AR, sin umbral de
+  monto, 2016-2026), que no (obra publica, provincias y municipios, ventas
+  del Estado) y que etapas del ciclo de compra estan (llamado y
+  adjudicacion si; ejecucion parcial).
+- Variables minimas (Apendice 1): `variables_minimas` en
+  `/api/onc/metodologia` compara las 28 variables de D2.2 con las columnas
+  de COMPR.AR: 8 disponibles, 6 parciales y 14 ausentes. Las ausentes
+  explican los indicadores que no se calculan: sin cantidad de ofertas no
+  hay 1, 10 ni 11; sin domicilio del proveedor no hay 6.

@@ -445,6 +445,8 @@ def metodologia(resultado: dict) -> dict:
             "error_tipo_cambio": resultado.get("error_tipo_cambio"),
         },
         "procesos_evaluados": int(len(p)),
+        "alcance": onc_validacion.alcance(p),
+        "variables_minimas": onc_validacion.variables_minimas(),
         "disponibilidad_por_indicador_pct": {c: round(float(p[c].notna().mean() * 100), 1) for c in INDICADORES},
         "umbrales_calculados": resultado["umbrales"],
         "parametros": {

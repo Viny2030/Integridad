@@ -151,3 +151,88 @@ def validar_indicadores(procesos: pd.DataFrame, indicadores: list, roja: pd.Data
         "por_indicador": por_indicador,
         "indicadores_con_alerta": [c for c, i in por_indicador.items() if "alerta" in i],
     }
+
+
+# --- alcance y profundidad de los datos (D2.2 5.2.1, 5.2.2 y Apendice 1) ----
+
+# Apendice 1 de D2.2, "Minimum required information for comprehensive
+# corruption risk assessment", contra las columnas de Convocatorias.csv y
+# Adjudicaciones.csv (revisado 2026-12-10 sobre los CSV completos).
+# disponible: "si", "parcial" o "no"; columna: la del CSV de la ONC.
+VARIABLES_MINIMAS = [
+    # comprador
+    ("comprador", "nombre", "si", "Descripcion SAF / Descripcion UOC", ""),
+    ("comprador", "identificador unico", "si", "Nro SAF / Nro UOC", ""),
+    ("comprador", "domicilio", "no", None, ""),
+    # oferentes y ofertas
+    ("oferentes", "nombre", "parcial", "Descripción Proveedor", "solo adjudicatarios, no todos los oferentes"),
+    ("oferentes", "identificador fiscal", "parcial", "CUIT", "solo adjudicatarios; las filas SPR repiten el digito "
+                                                             "verificador (se corrige)"),
+    ("oferentes", "domicilio", "no", None, "impide el indicador 6 (guarida fiscal)"),
+    ("oferentes", "cantidad de ofertas presentadas", "no", None, "impide el indicador 1 (single bidding) y el 10"),
+    ("oferentes", "cantidad de ofertas excluidas", "no", None, "impide el indicador 11"),
+    ("oferentes", "precio ofertado", "parcial", "Monto", "solo el monto adjudicado"),
+    ("oferentes", "hora de presentacion de la oferta", "no", None, ""),
+    ("oferentes", "oferta ganadora o perdedora", "no", None, "solo se publican las ganadoras"),
+    ("oferentes", "beneficiarios finales", "no", None, ""),
+    # proceso y contrato
+    ("proceso", "tipo de procedimiento", "si", "Tipo de Procedimiento / Apartado Directa", ""),
+    ("proceso", "acuerdo marco", "si", "Modalidad", "valor 'Acuerdo Marco'"),
+    ("proceso", "precio estimado", "si", "Monto Estimado", ""),
+    ("proceso", "tipo de compra (bienes, servicios, obra)", "no", None,
+     "solo bienes y servicios (la obra publica esta en CONTRAT.AR), sin distinguir entre ambos"),
+    ("proceso", "codigos de mercado (CPV)", "parcial", "Rubros", "rubros del catalogo de la ONC, no CPV; son del "
+                                                                 "proceso, no de cada renglon"),
+    ("proceso", "region (NUTS)", "no", None, ""),
+    ("proceso", "estado (cancelado, pendiente)", "no", None, "'Etapa' es unica/multiple, no el estado del proceso"),
+    # fechas
+    ("fechas", "publicacion del llamado", "si", "Fecha de Publicación", "1/1/1900 = desconocida"),
+    ("fechas", "cierre de presentacion de ofertas", "si", "Fecha de Apertura", "la apertura coincide con el cierre"),
+    ("fechas", "inicio y fin del contrato", "parcial", "Fecha de perfeccionamiento OC", "solo el inicio"),
+    ("fechas", "publicacion de la adjudicacion", "si", "Fecha de Adjudicación", ""),
+    ("fechas", "finalizacion del contrato", "no", None, ""),
+    # subcontratacion y consorcios
+    ("subcontratacion", "subcontratista y su participacion", "no", None, ""),
+    ("consorcios", "integrantes del consorcio", "no", None, ""),
+    # ejecucion
+    ("ejecucion", "modificaciones del contrato", "parcial", "Tipo", "Ampliación y Prórroga, sin motivo"),
+    ("ejecucion", "cumplimiento, calidad y fecha real de fin", "no", None,
+     "pagos solo por el cruce TGN de otra fuente (/api/ejecucion)"),
+]
+
+
+def variables_minimas() -> dict:
+    filas = [{"grupo": g, "variable": v, "disponible": d, "columna_compr_ar": c, "nota": n}
+             for g, v, d, c, n in VARIABLES_MINIMAS]
+    conteo = {d: sum(1 for f in filas if f["disponible"] == d) for d in ("si", "parcial", "no")}
+    return {"criterio": "D2.2 Apendice 1: informacion minima para una evaluacion integral de riesgo de corrupcion",
+            "resumen": conteo, "variables": filas}
+
+
+def alcance(procesos: pd.DataFrame, calidad: dict = None) -> dict:
+    """D2.2 5.2.1 (alcance: umbral y periodo cubiertos) y 5.2.2 (profundidad:
+    etapas del ciclo de compra)."""
+    por_ejercicio = procesos["ejercicio"].value_counts().sort_index()
+    return {
+        "criterio": "D2.2 5.2.1 (alcance) y 5.2.2 (profundidad del ciclo de compra)",
+        "cubre": "procesos de compra de bienes y servicios de la Administracion Publica Nacional gestionados en "
+                 "COMPR.AR, incluidas las contrataciones directas por monto (no hay un umbral minimo de monto "
+                 "para figurar en el dataset)",
+        "no_cubre": [
+            "obra publica (CONTRAT.AR, otro sistema y otro dataset)",
+            "provincias y municipios (no usan COMPR.AR)",
+            "ventas del Estado ('Genera Recursos'), excluidas a proposito",
+        ],
+        "periodo": {"desde": por_ejercicio.index.min() if len(por_ejercicio) else None,
+                    "hasta": por_ejercicio.index.max() if len(por_ejercicio) else None,
+                    "procesos_por_ejercicio": {str(k): int(v) for k, v in por_ejercicio.items()},
+                    "nota": "2016 es el anio de puesta en marcha (cobertura parcial) y el ultimo ejercicio "
+                            "esta incompleto: la ONC actualiza el dataset cada seis meses"},
+        "ciclo_de_compra": {
+            "llamado": "si (Convocatorias.csv)",
+            "adjudicacion": "si (Adjudicaciones.csv)",
+            "ejecucion": "parcial: ampliaciones y prorrogas en Adjudicaciones.csv; sin pagos, plazos reales ni "
+                         "calidad (el cruce de pagos TGN de otra fuente esta en /api/ejecucion)",
+        },
+        "procesos_evaluados": int(len(procesos)),
+    }

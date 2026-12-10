@@ -11,6 +11,10 @@ Que se registra de cada fuente:
                  reciente con filas (fines de semana el snapshot viene vacio)
   decla       -- rutas + schemas de /openapi.json (no consumimos sus datos,
   monitor.       asi que el contrato publico de la API es el proxy disponible)
+  COMPR.AR    -- encabezado de Convocatorias.csv y Adjudicaciones.csv de
+                 datos.gob.ar (solo la primera linea: no se bajan los 140 MB)
+  BCRA        -- claves de la respuesta de /Cotizaciones/USD (una semana)
+  ArgentinaDatos -- claves de cada feriado de /v1/feriados/{anio}
 
 Una linea JSON por fuente y por dia: {fecha, fuente, ok, firma, detalle}.
 firma = sha256 corto del detalle normalizado; dos dias con la misma firma =
@@ -22,13 +26,15 @@ import hashlib
 import io
 import json
 import os
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 import requests
 
 from fuentes.contratos_api import CONTRATOS_API_URL, _HEADERS
+from fuentes import bcra_cambio, onc_comprar
 from fuentes import comprar_licitaciones_api as comprar
+from tareas import actualizar_feriados
 
 RUTA_REGISTRO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                              "data", "historico", "esquemas_fuentes.jsonl")
@@ -71,11 +77,50 @@ def esquema_openapi(base_url: str) -> dict:
     }
 
 
+def _primera_linea(url: str, timeout: int = 60) -> str:
+    """Primera linea de un archivo remoto sin bajarlo entero."""
+    with requests.get(url, headers=_HEADERS, timeout=timeout, stream=True) as resp:
+        resp.raise_for_status()
+        datos = b""
+        for bloque in resp.iter_content(chunk_size=8192):
+            datos += bloque
+            if b"\n" in datos or len(datos) > 1 << 20:
+                break
+    return datos.split(b"\n", 1)[0].decode("utf-8-sig").strip()
+
+
+def esquema_onc() -> dict:
+    return {nombre: _primera_linea(url).split(";") for nombre, url in sorted(onc_comprar.URLS.items())}
+
+
+def esquema_bcra() -> dict:
+    hasta = date.today()
+    resp = requests.get(f"{bcra_cambio.API_URL}/Cotizaciones/USD", timeout=30,
+                        params={"fechadesde": (hasta - timedelta(days=7)).isoformat(),
+                                "fechahasta": hasta.isoformat(), "limit": 10})
+    resp.raise_for_status()
+    datos = resp.json()
+    resultados = datos.get("results") or []
+    detalle = (resultados[0].get("detalle") or [{}]) if resultados else [{}]
+    return {"claves": sorted(datos), "claves_resultado": sorted(resultados[0]) if resultados else [],
+            "claves_detalle": sorted(detalle[0])}
+
+
+def esquema_feriados() -> dict:
+    resp = requests.get(f"{actualizar_feriados.API_URL}/{date.today().year}", timeout=30)
+    resp.raise_for_status()
+    return {"claves": sorted({c for f in resp.json() for c in f})}
+
+
 FUENTES = {
     "contratos.": esquema_contratos,
     "comprar.": esquema_comprar,
     "decla": lambda: esquema_openapi(DECLA_API_URL),
     "monitor.": lambda: esquema_openapi(MONITOR_API_URL),
+    # mismos nombres que las fichas de indicadores/accesibilidad.py
+    "COMPR.AR (datos.gob.ar, ONC)": esquema_onc,
+    "BCRA (Estadisticas Cambiarias v1.0)": esquema_bcra,
+    "ArgentinaDatos (feriados)": esquema_feriados,
 }
 
 

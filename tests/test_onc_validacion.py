@@ -60,3 +60,21 @@ def test_ventas_del_estado_no_entran_en_los_indicadores_de_adjudicacion():
     assert p.loc["P0", "ind_participacion_proveedor"] == 0.0                     # unico proveedor: 100%
     assert p.loc["P0", "monto_adjudicado_ars"] == 100.0
     assert "calidad_datos" in r and "validacion" in r
+
+
+def test_variables_minimas_cubre_el_apendice_1_y_cuenta_disponibilidad():
+    v = ov.variables_minimas()
+    assert sum(v["resumen"].values()) == len(v["variables"]) == len(ov.VARIABLES_MINIMAS)
+    assert {f["disponible"] for f in v["variables"]} <= {"si", "parcial", "no"}
+    sin_ofertas = next(f for f in v["variables"] if f["variable"] == "cantidad de ofertas presentadas")
+    assert sin_ofertas["disponible"] == "no" and "single bidding" in sin_ofertas["nota"]
+    # toda variable disponible dice de que columna sale
+    assert all(f["columna_compr_ar"] for f in v["variables"] if f["disponible"] != "no")
+
+
+def test_alcance_cuenta_procesos_por_ejercicio():
+    procesos = pd.DataFrame({"ejercicio": ["2017", "2016", "2017"]})
+    a = ov.alcance(procesos)
+    assert a["periodo"]["desde"] == "2016" and a["periodo"]["hasta"] == "2017"
+    assert a["periodo"]["procesos_por_ejercicio"] == {"2016": 1, "2017": 2}
+    assert a["procesos_evaluados"] == 3
