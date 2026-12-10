@@ -13,3 +13,10 @@ def test_dataframe_vacio():
     resultado = mapear_organismos(pd.DataFrame(columns=["organismo_contratante"]))
     assert resultado.empty
     assert "organismo_canonico" in resultado.columns
+
+
+def test_reporte_fusiones_sin_ninguna_fusion_devuelve_tabla_vacia():
+    from fuentes.normalizar import reporte_fusiones
+    resultado = reporte_fusiones(pd.DataFrame({"organismo_contratante": ["A", "B"]}))
+    assert resultado.empty
+    assert list(resultado.columns) == ["organismo_canonico", "variantes_fusionadas", "nombres_originales"]

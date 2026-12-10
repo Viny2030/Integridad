@@ -138,6 +138,12 @@ def _registros(df: pd.DataFrame) -> list:
     return df.to_dict(orient="records")
 
 
+def _limite(default: int, maximo: int = 5000) -> int:
+    """limit del query string acotado a [0, maximo]: head(-n) devuelve todas
+    las filas MENOS las ultimas n, asi que un limit negativo devolvia casi todo."""
+    return max(0, min(request.args.get("limit", default=default, type=int), maximo))
+
+
 def _filtrar_ejercicio(df: pd.DataFrame) -> pd.DataFrame:
     ejercicio = request.args.get("ejercicio")
     return df[df["ejercicio"] == ejercicio] if ejercicio else df
@@ -158,7 +164,7 @@ def api_onc_procesos():
     # un indice armado con 1-2 indicadores es fragil para encabezar el ranking
     minimo = request.args.get("minimo_indicadores", default=3, type=int)
     procesos = procesos[procesos["indicadores_disponibles"] >= minimo]
-    limite = min(request.args.get("limit", default=200, type=int), 5000)
+    limite = _limite(200)
     return jsonify(_registros(procesos.sort_values("indice_integridad").head(limite)))
 
 
@@ -172,7 +178,7 @@ def api_onc_organismos():
 @app.route("/api/onc/proveedores")
 def api_onc_proveedores():
     prov = onc_integridad.obtener_resultado()["proveedores"]
-    limite = min(request.args.get("limit", default=100, type=int), 5000)
+    limite = _limite(100)
     orden = prov.sort_values(["ind_mercados_distintos", "rubros_por_proceso"], ascending=[True, False])
     return jsonify(_registros(orden.head(limite)))
 

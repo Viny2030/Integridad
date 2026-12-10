@@ -100,3 +100,28 @@ def test_obtener_cotizaciones_reusa_el_cache(tmp_path, monkeypatch):
     assert descargas == ["USD"]
     assert segunda.to_dict("records") == primera.to_dict("records") == [
         {"codigo": "USD", "fecha": pd.Timestamp("2024-01-05"), "tipo_cambio": 812.2}]
+
+
+def test_si_el_bcra_no_responde_usa_el_cache_vencido_en_vez_de_fallar(tmp_path, monkeypatch):
+    monkeypatch.setattr(b, "DIR_RAW", str(tmp_path))
+    pd.DataFrame({"fecha": [pd.Timestamp("2024-01-05")], "tipo_cambio": [812.2]}).to_csv(
+        tmp_path / "USD.csv", index=False)
+    monkeypatch.setattr(b, "BCRA_CACHE_DIAS", 0)  # cache vencido
+
+    def descargar(codigo):
+        raise b.requests.ConnectionError("caido")
+
+    monkeypatch.setattr(b, "descargar_cotizaciones", descargar)
+    df = b.obtener_cotizaciones(["USD"])
+    assert df.to_dict("records") == [{"codigo": "USD", "fecha": pd.Timestamp("2024-01-05"), "tipo_cambio": 812.2}]
+
+
+def test_si_el_bcra_no_responde_y_no_hay_cache_falla(tmp_path, monkeypatch):
+    monkeypatch.setattr(b, "DIR_RAW", str(tmp_path))
+
+    def descargar(codigo):
+        raise b.requests.ConnectionError("caido")
+
+    monkeypatch.setattr(b, "descargar_cotizaciones", descargar)
+    with pytest.raises(b.requests.ConnectionError):
+        b.obtener_cotizaciones(["USD"])

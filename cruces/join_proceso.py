@@ -41,15 +41,21 @@ def cruzar_llamado_adjudicacion(licitaciones: pd.DataFrame, adjudicaciones: pd.D
         # Si un mismo (organismo, tipo_proceso) aparece mas de una vez (ej.
         # republicado), nos quedamos con la fecha de publicacion MAS TEMPRANA:
         # es la que corresponde al llamado original, no a una republicacion.
-        lic_por_clave = (
-            lic.groupby(["organismo_canonico", "tipo_proceso"])["fecha_publicacion"]
-               .min()
-               .to_dict()
-        )
+        # min() sobre fechas parseadas, no sobre el texto ("2026-9-30" > "2026-10-01").
+        # Se cruza por organismo_clave y no por organismo_canonico: el canonico
+        # se elige por frecuencia DENTRO de cada DataFrame, asi que el mismo
+        # organismo puede quedar con grafias canonicas distintas en cada fuente.
+        # Se devuelve el texto original de esa fila (no el Timestamp) para no
+        # cambiar el formato de fecha_publicacion_llamado en la API.
+        lic = lic.assign(_fecha=pd.to_datetime(lic["fecha_publicacion"], errors="coerce"))
+        lic = lic.dropna(subset=["_fecha"]).sort_values("_fecha", kind="stable")
+        primeras = lic.drop_duplicates(["organismo_clave", "tipo_proceso"], keep="first")
+        lic_por_clave = dict(zip(zip(primeras["organismo_clave"], primeras["tipo_proceso"]),
+                                 primeras["fecha_publicacion"]))
 
     fechas_llamado = []
     for _, fila in adj.iterrows():
-        clave = (fila["organismo_canonico"], fila["tipo_proceso"])
+        clave = (fila["organismo_clave"], fila["tipo_proceso"])
         fechas_llamado.append(lic_por_clave.get(clave))
 
     adj["fecha_publicacion_llamado"] = fechas_llamado

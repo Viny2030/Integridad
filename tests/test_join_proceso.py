@@ -67,3 +67,36 @@ def test_adjudicaciones_vacio_no_rompe():
     adjudicaciones = pd.DataFrame(columns=["organismo_contratante", "tipo_proceso", "fecha_publicacion"])
     resultado = cruzar_llamado_adjudicacion(licitaciones, adjudicaciones)
     assert resultado.empty
+
+
+def test_mismo_organismo_con_grafia_distinta_en_cada_fuente_cruza_igual():
+    # el nombre canonico se elige por frecuencia DENTRO de cada DataFrame: aca
+    # gana "MINISTERIO DE SALUD" en licitaciones y "Ministerio de Salud" en
+    # adjudicaciones. El cruce tiene que ir por la clave normalizada, no por
+    # el canonico, o el par se pierde.
+    licitaciones = pd.DataFrame([
+        {"organismo": "Ministerio de Salud", "tipo_proceso": "LP 1/26", "fecha_publicacion": "2026-11-01"},
+        {"organismo": "MINISTERIO DE SALUD", "tipo_proceso": "LP 2/26", "fecha_publicacion": "2026-11-02"},
+        {"organismo": "MINISTERIO DE SALUD", "tipo_proceso": "LP 3/26", "fecha_publicacion": "2026-11-03"},
+    ])
+    adjudicaciones = pd.DataFrame([
+        {"organismo_contratante": "Ministerio de Salud", "tipo_proceso": "LP 1/26",
+         "fecha_publicacion": "2026-12-01"},
+    ])
+    resultado = cruzar_llamado_adjudicacion(licitaciones, adjudicaciones)
+    assert resultado.loc[0, "llamado_publicado"] == True
+    assert resultado.loc[0, "dias_entre_llamado_y_adjudicacion"] == 30
+
+
+def test_republicacion_toma_la_fecha_mas_temprana_como_fecha_y_no_como_texto():
+    # "2026-9-30" < "2026-10-01" en fecha, pero no como texto
+    licitaciones = pd.DataFrame([
+        {"organismo": "ARMADA ARGENTINA", "tipo_proceso": "LP 5/26", "fecha_publicacion": "2026-10-01"},
+        {"organismo": "ARMADA ARGENTINA", "tipo_proceso": "LP 5/26", "fecha_publicacion": "2026-9-30"},
+    ])
+    adjudicaciones = pd.DataFrame([
+        {"organismo_contratante": "ARMADA ARGENTINA", "tipo_proceso": "LP 5/26",
+         "fecha_publicacion": "2026-10-10"},
+    ])
+    resultado = cruzar_llamado_adjudicacion(licitaciones, adjudicaciones)
+    assert resultado.loc[0, "dias_entre_llamado_y_adjudicacion"] == 10

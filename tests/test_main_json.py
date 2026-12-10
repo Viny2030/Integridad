@@ -25,3 +25,14 @@ def test_endpoint_con_nan_devuelve_json_valido(monkeypatch):
     resp = main.app.test_client().get("/api/red_flags/concentracion")
     assert resp.status_code == 200
     assert _json_estricto(resp.get_data(as_text=True)) == [{"organismo_canonico": "A", "pct": None}]
+
+
+def test_limit_negativo_no_devuelve_casi_todos_los_procesos(monkeypatch):
+    # head(-n) devuelve todas las filas MENOS las ultimas n: con limit=-1 el
+    # endpoint "paginado" devolvia los 130k procesos.
+    procesos = pd.DataFrame({"ejercicio": ["2026"] * 10, "nro_saf": ["1"] * 10,
+                             "indicadores_disponibles": [6] * 10, "indice_integridad": range(10)})
+    monkeypatch.setattr(main.onc_integridad, "obtener_resultado", lambda: {"procesos": procesos})
+    resp = main.app.test_client().get("/api/onc/procesos?limit=-1")
+    assert resp.status_code == 200
+    assert resp.get_json() == []

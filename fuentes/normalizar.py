@@ -75,4 +75,6 @@ def reporte_fusiones(df: pd.DataFrame, columna: str = "organismo_contratante") -
                 "variantes_fusionadas": len(variantes),
                 "nombres_originales": variantes,
             })
-    return pd.DataFrame(filas).sort_values("variantes_fusionadas", ascending=False)
+    # sin ninguna fusion, sort_values tiraria KeyError (DataFrame sin columnas)
+    columnas = ["organismo_canonico", "variantes_fusionadas", "nombres_originales"]
+    return pd.DataFrame(filas, columns=columnas).sort_values("variantes_fusionadas", ascending=False)

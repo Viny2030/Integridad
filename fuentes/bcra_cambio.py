@@ -78,10 +78,18 @@ def obtener_cotizaciones(codigos=None, forzar_descarga: bool = False) -> pd.Data
         ruta = _ruta_cache(codigo)
         vigente = os.path.exists(ruta) and (time.time() - os.path.getmtime(ruta)) < BCRA_CACHE_DIAS * 86400
         if forzar_descarga or not vigente:
-            df = descargar_cotizaciones(codigo)
-            os.makedirs(DIR_RAW, exist_ok=True)
-            df.to_csv(ruta + ".tmp", index=False)
-            os.replace(ruta + ".tmp", ruta)
+            try:
+                df = descargar_cotizaciones(codigo)
+            except Exception:
+                # BCRA caido con un cache vencido a mano: mejor cotizaciones de
+                # hace unos dias (las fechas historicas no cambian) que perder la
+                # conversion de todas las monedas y reintentar en cada request.
+                if not os.path.exists(ruta):
+                    raise
+            else:
+                os.makedirs(DIR_RAW, exist_ok=True)
+                df.to_csv(ruta + ".tmp", index=False)
+                os.replace(ruta + ".tmp", ruta)
         df = pd.read_csv(ruta, parse_dates=["fecha"])
         partes.append(df.assign(codigo=codigo))
     if not partes:
