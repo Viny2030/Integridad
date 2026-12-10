@@ -87,11 +87,17 @@ def api_red_flags_benford():
 def api_red_flags_concentracion():
     return jsonify(concentracion_por_organismo().to_dict(orient="records"))
 
+MAXIMO_AUDITORIA = 20
+
+
 @app.route("/api/auditoria/fuente")
 def api_auditoria_fuente():
     # Lento: una descarga HTTP a BORA por cada fila de la muestra. n y seed
     # son parametrizables por query string para no hardcodear una muestra fija.
-    n = request.args.get("n", default=15, type=int)
+    # Tope MAXIMO_AUDITORIA: BORA responde 429 (Retry-After 600) despues de
+    # ~20 requests seguidas, asi que una muestra mas grande solo junta errores
+    # y deja a BORA bloqueado para tareas/recuperar_cuits. n < 0 daba 500.
+    n = max(0, min(request.args.get("n", default=15, type=int), MAXIMO_AUDITORIA))
     seed = request.args.get("seed", default=42, type=int)
     return jsonify(auditar_muestra(n=n, seed=seed).to_dict(orient="records"))
 

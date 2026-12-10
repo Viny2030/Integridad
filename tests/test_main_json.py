@@ -36,3 +36,17 @@ def test_limit_negativo_no_devuelve_casi_todos_los_procesos(monkeypatch):
     resp = main.app.test_client().get("/api/onc/procesos?limit=-1")
     assert resp.status_code == 200
     assert resp.get_json() == []
+
+
+def test_auditoria_fuente_acota_n_entre_0_y_el_maximo(monkeypatch):
+    pedidos = []
+
+    def auditar(n, seed):
+        pedidos.append(n)
+        return pd.DataFrame()
+
+    monkeypatch.setattr(main, "auditar_muestra", auditar)
+    cliente = main.app.test_client()
+    for n in (1000, -5, 7):
+        assert cliente.get(f"/api/auditoria/fuente?n={n}").status_code == 200
+    assert pedidos == [main.MAXIMO_AUDITORIA, 0, 7]
