@@ -78,3 +78,9 @@ def test_alcance_cuenta_procesos_por_ejercicio():
     assert a["periodo"]["desde"] == "2016" and a["periodo"]["hasta"] == "2017"
     assert a["periodo"]["procesos_por_ejercicio"] == {"2016": 1, "2017": 2}
     assert a["procesos_evaluados"] == 3
+
+
+def test_la_alerta_de_discriminacion_lleva_la_explicacion_del_indicador():
+    procesos = pd.DataFrame({"d": [100.0] * 199 + [0.0]})
+    v = ov.validar_indicadores(procesos, ["d"], procesos == 0, notas={"d": "por diseño"})
+    assert v["por_indicador"]["d"]["explicacion"] == "por diseño"

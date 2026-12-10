@@ -112,8 +112,11 @@ def calidad_datos(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
     }
 
 
-def validar_indicadores(procesos: pd.DataFrame, indicadores: list, roja: pd.DataFrame) -> dict:
-    """procesos: resultado["procesos"] de onc_integridad.calcular; roja: bandera_roja(procesos)."""
+def validar_indicadores(procesos: pd.DataFrame, indicadores: list, roja: pd.DataFrame,
+                        notas: dict = None) -> dict:
+    """procesos: resultado["procesos"] de onc_integridad.calcular; roja: bandera_roja(procesos).
+    notas: explicacion por indicador, que acompaña su alerta de discriminacion."""
+    notas = notas or {}
     corr = procesos[indicadores].corr(method="spearman", min_periods=30)
     pares = []
     for i, a in enumerate(indicadores):
@@ -138,6 +141,8 @@ def validar_indicadores(procesos: pd.DataFrame, indicadores: list, roja: pd.Data
         if pct_roja is not None and pct_roja < MINIMO_PCT_ROJA:
             info["alerta"] = (f"discrimina poco: marca riesgo en menos del {MINIMO_PCT_ROJA}% de los procesos "
                               "y empuja el indice compuesto hacia 100")
+            if c in notas:
+                info["explicacion"] = notas[c]
         por_indicador[c] = info
 
     return {

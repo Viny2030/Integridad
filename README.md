@@ -214,6 +214,16 @@ quedar por debajo por los empates.
   continuo, nunca llega a 0 a nivel UOC) y Benford (0,3% de procesos en
   rojo). Pesan en el promedio casi siempre como 100 y lo empujan hacia
   arriba; `/api/onc/metodologia` lo resume en `validacion`.
+  Decision (2026-12-10): se mantienen los dos en el indice, tal como los
+  define D2.2. El 8 discrimina poco porque las UOC son compradores grandes
+  (mediana de 55 adjudicaciones por anio; un proveedor supera el 75% del
+  gasto anual en 59 procesos); calcularlo por rubro marcaria mas, pero ya no
+  seria el indicador de D2.2, y sacar 7 y 8 del promedio (83,4 -> 75,6)
+  romperia la comparabilidad con opentender. La alerta de
+  `/api/onc/validacion` trae esa explicacion. Lo que si cambio: la bandera
+  roja del 8, que exigia puntaje 0 exacto (100% del gasto, nunca ocurre),
+  pasa a puntaje < 25 como en los indicadores por cuantiles: 59 procesos,
+  19 de ellos sin otra bandera roja. El indice no cambia.
 
 ### Accesibilidad, alcance y variables minimas, segun D2.2 (2026-12-10)
 - Accesibilidad (5.2.4): `/api/accesibilidad` usa ahora las cuatro

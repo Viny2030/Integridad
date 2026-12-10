@@ -177,15 +177,17 @@ def test_resumen_por_organismo_excluye_muestras_chicas():
     assert r["nro_saf"].tolist() == ["1"]
 
 
-def test_bandera_roja_cuenta_bloques_mayormente_rojos_solo_en_indicadores_por_cuantiles():
+def test_bandera_roja_por_debajo_de_25_en_indicadores_por_cuantiles_y_continuos():
     base = {c: 100.0 for c in oi.INDICADORES}
     procesos = pd.DataFrame([
         {**base, "ind_plazo_publicacion": 0.9},            # bloque de empates casi todo en el rojo
         {**base, "ind_plazo_publicacion": 36.1},           # bloque mayormente fuera del rojo
-        {**base, "ind_participacion_proveedor": 10.0},     # continuo: solo el 0 es bandera roja
+        {**base, "ind_participacion_proveedor": 10.0},     # continuo: proveedor con el 90% del gasto
+        {**base, "ind_participacion_proveedor": 30.0},     # 70% del gasto: no llega al rojo
         {**base, "ind_tipo_procedimiento": 0.0},
+        {**base, "ind_tipo_procedimiento": 50.0},          # escala 0/50/100: solo el 0
     ])
-    assert oi.bandera_roja(procesos).any(axis=1).tolist() == [True, False, False, True]
+    assert oi.bandera_roja(procesos).any(axis=1).tolist() == [True, False, True, False, True, False]
 
 
 def test_cuit_de_spr_con_digito_verificador_repetido_es_el_mismo_proveedor():

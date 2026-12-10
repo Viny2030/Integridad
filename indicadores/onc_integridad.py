@@ -66,6 +66,28 @@ INDICADORES = ["ind_tipo_procedimiento", "ind_plazo_publicacion", "ind_plazo_dec
                "ind_benford", "ind_participacion_proveedor", "ind_mercados_distintos"]
 INDICADORES_POR_CUANTILES = ["ind_plazo_publicacion", "ind_plazo_decision", "ind_mercados_distintos"]
 UMBRAL_ROJA_CUANTILES = 25  # mas de la mitad del bloque de empates dentro del corte rojo
+# Indicadores con puntaje continuo 0-100 (tabla 2 de D2.2): el 0 exacto no
+# ocurre nunca (participacion del 100%), asi que la bandera roja usa el mismo
+# umbral que los de cuantiles, < 25: proveedor con mas del 75% del gasto anual.
+INDICADORES_CONTINUOS = ["ind_participacion_proveedor"]
+
+# Por que algunos indicadores marcan riesgo en muy pocos procesos: se
+# muestra junto a la alerta de /api/onc/validacion, para que no se lea como
+# una falla del calculo (medido 2026-12-10).
+NOTAS_DISCRIMINACION = {
+    "ind_participacion_proveedor": (
+        "Estructural, no un error: D2.2 lo define sobre el gasto TOTAL anual del comprador, y las UOC de "
+        "COMPR.AR son compradores grandes (mediana de 55 adjudicaciones por anio). Un proveedor supera el 10% "
+        "del gasto en ~4% de los procesos y el 75% en menos del 0,1%. Calcularlo por rubro discriminaria mas, "
+        "pero dejaria de ser el indicador de D2.2; sacarlo del promedio romperia la comparabilidad con "
+        "opentender. Se mantiene."
+    ),
+    "ind_benford": (
+        "Por diseño: alerta solo si el desvio es significativo (chi-cuadrado) Y relevante (MAD de Nigrini), "
+        "para que con datos conformes los falsos rojos queden por debajo de 1,5%. D2.2 lo presenta como "
+        "indicador de corroboracion; un comprador sin señal no queda perjudicado en el promedio. Se mantiene."
+    ),
+}
 
 NO_DISPONIBLES = {
     "1 single bidding (un solo oferente)": "COMPR.AR no publica la cantidad de ofertas por proceso.",
@@ -353,7 +375,8 @@ def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
                      "mercados_distintos_rubros_por_proceso": umbral_merc},
         "conversion_moneda": _resumen_conversion(adj),
         "calidad_datos": calidad,
-        "validacion": onc_validacion.validar_indicadores(conv[columnas], INDICADORES, bandera_roja(conv)),
+        "validacion": onc_validacion.validar_indicadores(conv[columnas], INDICADORES, bandera_roja(conv),
+                                                         notas=NOTAS_DISCRIMINACION),
     }
 
 
@@ -369,9 +392,12 @@ def bandera_roja(procesos: pd.DataFrame) -> pd.DataFrame:
     """True donde el indicador marca riesgo. En los indicadores por cuantiles un
     bloque de empates partido por el corte recibe puntaje intermedio
     (_puntaje_por_cuantiles): cuenta como bandera roja si mas de la mitad del
-    bloque cae en el rojo (puntaje < 25). En los demas, solo el 0."""
+    bloque cae en el rojo (puntaje < 25). En los continuos (participacion del
+    proveedor) tambien puntaje < 25: mas del 75% del gasto anual del comprador;
+    antes se exigia el 0 exacto (100% del gasto), que no pasa nunca. En los de
+    escala 0/50/100, solo el 0."""
     roja = procesos[INDICADORES] == 0
-    for c in INDICADORES_POR_CUANTILES:
+    for c in INDICADORES_POR_CUANTILES + INDICADORES_CONTINUOS:
         roja[c] = procesos[c] < UMBRAL_ROJA_CUANTILES
     return roja
 
@@ -458,6 +484,8 @@ def metodologia(resultado: dict) -> dict:
                                    "parte proporcional de la bandera (puntaje intermedio); la masa roja de cada "
                                    "cola es exactamente el cuantil pedido. Bandera roja en estos indicadores: "
                                    f"puntaje < {UMBRAL_ROJA_CUANTILES}",
+            "bandera_roja_continuos": f"participacion del proveedor: puntaje < {UMBRAL_ROJA_CUANTILES} (mas del "
+                                      f"{100 - UMBRAL_ROJA_CUANTILES}% del gasto anual del comprador)",
             "minimo_adjudicaciones_comprador": MINIMO_ADJUDICACIONES_COMPRADOR,
             "minimo_procesos_proveedor": MINIMO_PROCESOS_PROVEEDOR,
             "minimo_montos_benford": MINIMO_MONTOS_BENFORD,
