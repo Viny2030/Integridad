@@ -3,3 +3,5 @@ requests
 pandas
 python-dotenv
 beautifulsoup4
+sqlalchemy
+psycopg2-binary

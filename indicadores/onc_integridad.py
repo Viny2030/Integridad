@@ -446,7 +446,9 @@ def resumen_por_organismo(procesos: pd.DataFrame, minimo_procesos: int = 30) -> 
         bandera_roja(procesos).any(axis=1).groupby([procesos["nro_saf"], procesos["saf"]]).mean() * 100
     ).round(1)
     r = r[r["procesos"] >= minimo_procesos]
-    return r.reset_index().sort_values("indice_integridad")
+    # stable: los empates quedan por SAF, asi filtrar antes o despues de ordenar
+    # (calculo en memoria vs. base, almacen/onc.py) da el mismo orden
+    return r.reset_index().sort_values("indice_integridad", kind="stable")
 
 
 _cache_calculo = {}

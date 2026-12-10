@@ -19,6 +19,7 @@ from indicadores.accesibilidad import ficha_accesibilidad
 from indicadores.llamado_publicado import tabla_llamado_publicado, resumen_llamado_publicado_por_organismo
 from indicadores.ejecucion import tabla_ejecucion, resumen_ejecucion_por_organismo
 from indicadores import onc_integridad
+from almacen import onc as almacen
 
 def _sin_nan(obj):
     """NaN/inf/NaT -> None, recursivo. Los indicadores devuelven DataFrames
@@ -171,62 +172,128 @@ def _filtrar_ejercicio(df: pd.DataFrame) -> pd.DataFrame:
     return df[df["ejercicio"] == ejercicio] if ejercicio else df
 
 
+# --- COMPR.AR: base de datos o calculo en memoria ------------------------------
+# Con DATABASE_URL, /api/onc/* lee lo que publico tareas/publicar_onc.py
+# (almacen/onc.py): arranque inmediato y poca memoria, como en Railway. Sin
+# DATABASE_URL, calcula en memoria como antes (desarrollo local, tests).
+
+_motor = {}
+
+
+def _base():
+    """Engine de la base, o None si no hay DATABASE_URL (se crea una vez)."""
+    url = almacen.url_base()
+    if not url:
+        return None
+    if _motor.get("url") != url:
+        _motor.update(url=url, engine=almacen.motor(url))
+    return _motor["engine"]
+
+
+class _SinPublicar(Exception):
+    pass
+
+
+@app.errorhandler(_SinPublicar)
+def _sin_publicar(_):
+    return jsonify({"error": "los indicadores de COMPR.AR todavia no se publicaron en la base "
+                             "(correr python -m tareas.publicar_onc)"}), 503
+
+
+def _documento(clave: str, calcular):
+    base = _base()
+    if base is None:
+        return calcular(onc_integridad.obtener_resultado())
+    doc = almacen.leer_documento(base, clave)
+    if doc is None:
+        raise _SinPublicar()
+    return doc
+
+
+def _tabla(df: pd.DataFrame, base) -> pd.DataFrame:
+    if base is not None and df.empty and not almacen.publicado(base):
+        raise _SinPublicar()
+    return df
+
+
 @app.route("/api/onc/metodologia")
 def api_onc_metodologia():
-    return jsonify(onc_integridad.metodologia(onc_integridad.obtener_resultado()))
+    return jsonify(_documento("metodologia", onc_integridad.metodologia))
 
 
 @app.route("/api/onc/procesos")
 def api_onc_procesos():
     # 130k procesos: siempre paginado, los de menor indice primero.
-    procesos = _filtrar_ejercicio(onc_integridad.obtener_resultado()["procesos"])
-    saf = request.args.get("saf")
-    if saf:
-        procesos = procesos[procesos["nro_saf"] == saf]
+    ejercicio, saf = request.args.get("ejercicio"), request.args.get("saf")
     # un indice armado con 1-2 indicadores es fragil para encabezar el ranking
     minimo = request.args.get("minimo_indicadores", default=3, type=int)
-    procesos = procesos[procesos["indicadores_disponibles"] >= minimo]
     limite = _limite(200)
-    return jsonify(_registros(procesos.sort_values("indice_integridad").head(limite)))
+    base = _base()
+    if base is not None:
+        return jsonify(_registros(_tabla(almacen.leer_procesos(base, ejercicio, saf, minimo, limite), base)))
+    procesos = _filtrar_ejercicio(onc_integridad.obtener_resultado()["procesos"])
+    if saf:
+        procesos = procesos[procesos["nro_saf"] == saf]
+    procesos = procesos[procesos["indicadores_disponibles"] >= minimo]
+    # empates por numero de proceso: el mismo orden que la consulta a la base
+    orden = procesos.sort_values(["indice_integridad", "numero_procedimiento"], na_position="last", kind="stable")
+    return jsonify(_registros(orden.head(limite)))
 
 
 @app.route("/api/onc/organismos")
 def api_onc_organismos():
-    procesos = _filtrar_ejercicio(onc_integridad.obtener_resultado()["procesos"])
     minimo = request.args.get("minimo_procesos", default=30, type=int)
+    base = _base()
+    if base is not None:
+        return jsonify(_registros(_tabla(almacen.leer_organismos(base, request.args.get("ejercicio"), minimo), base)))
+    procesos = _filtrar_ejercicio(onc_integridad.obtener_resultado()["procesos"])
     return jsonify(_registros(onc_integridad.resumen_por_organismo(procesos, minimo_procesos=minimo)))
 
 
 @app.route("/api/onc/proveedores")
 def api_onc_proveedores():
-    prov = onc_integridad.obtener_resultado()["proveedores"]
     limite = _limite(100)
-    orden = prov.sort_values(["ind_mercados_distintos", "rubros_por_proceso"], ascending=[True, False])
+    base = _base()
+    if base is not None:
+        return jsonify(_registros(_tabla(almacen.leer_proveedores(base, limite), base)))
+    prov = onc_integridad.obtener_resultado()["proveedores"]
+    orden = prov.sort_values(["ind_mercados_distintos", "rubros_por_proceso", "cuit"], ascending=[True, False, True],
+                             na_position="last", kind="stable")
     return jsonify(_registros(orden.head(limite)))
 
 
 @app.route("/api/onc/resumen")
 def api_onc_resumen():
     # portada del sitio: totales, evolucion por ejercicio, distribucion del indice
-    return jsonify(onc_integridad.resumen_general(onc_integridad.obtener_resultado()["procesos"]))
+    return jsonify(_documento("resumen", lambda r: onc_integridad.resumen_general(r["procesos"])))
 
 
 @app.route("/api/onc/calidad")
 def api_onc_calidad():
     # D2.2 5.2.3 / Apendice 2: faltantes, duplicados, contradicciones, formatos, atipicos
-    return jsonify(onc_integridad.obtener_resultado()["calidad_datos"])
+    return jsonify(_documento("calidad", lambda r: r["calidad_datos"]))
 
 
 @app.route("/api/onc/validacion")
 def api_onc_validacion():
     # D2.2 6.4 / 6.7: correlacion entre indicadores y poder de discriminacion
-    return jsonify(onc_integridad.obtener_resultado()["validacion"])
+    return jsonify(_documento("validacion", lambda r: r["validacion"]))
 
 
 @app.route("/api/onc/benford")
 def api_onc_benford():
     # detalle por unidad compradora: chi-cuadrado, MAD y conformidad de Nigrini
+    base = _base()
+    if base is not None:
+        return jsonify(_registros(_tabla(almacen.leer_benford(base), base)))
     return jsonify(_registros(onc_integridad.obtener_resultado()["benford_compradores"]))
+
+
+@app.route("/api/onc/publicacion")
+def api_onc_publicacion():
+    # cuando se publico lo que sirve la base (null si se calcula en memoria)
+    base = _base()
+    return jsonify(almacen.leer_documento(base, "publicacion") if base is not None else None)
 
 
 if __name__ == "__main__":

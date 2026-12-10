@@ -30,7 +30,8 @@ def test_endpoint_con_nan_devuelve_json_valido(monkeypatch):
 def test_limit_negativo_no_devuelve_casi_todos_los_procesos(monkeypatch):
     # head(-n) devuelve todas las filas MENOS las ultimas n: con limit=-1 el
     # endpoint "paginado" devolvia los 130k procesos.
-    procesos = pd.DataFrame({"ejercicio": ["2026"] * 10, "nro_saf": ["1"] * 10,
+    procesos = pd.DataFrame({"numero_procedimiento": [f"P{i}" for i in range(10)],
+                             "ejercicio": ["2026"] * 10, "nro_saf": ["1"] * 10,
                              "indicadores_disponibles": [6] * 10, "indice_integridad": range(10)})
     monkeypatch.setattr(main.onc_integridad, "obtener_resultado", lambda: {"procesos": procesos})
     resp = main.app.test_client().get("/api/onc/procesos?limit=-1")
