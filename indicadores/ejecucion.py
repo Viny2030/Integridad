@@ -1,9 +1,14 @@
 """
 indicadores/ejecucion.py
-Indicador iMonitor: "ficha de ejecucion post-adjudicacion" -- de las
-adjudicaciones publicadas, ¿cuales llegaron a mostrar alguna señal de pago en
-TGN (Tesoreria General de la Nacion), y cuales quedan adjudicadas sin ningun
-rastro posterior?
+Ficha de ejecucion post-adjudicacion -- de las adjudicaciones publicadas,
+¿cuales llegaron a mostrar alguna señal de pago en TGN (Tesoreria General de
+la Nacion), y cuales quedan adjudicadas sin ningun rastro posterior?
+
+No es uno de los 11 indicadores de D2.2 (iMonitor 2.0), que puntuan solo
+las etapas de llamado y adjudicacion. Corresponde a la etapa de ejecucion:
+"Contract performance" en las variables minimas de D2.2 (Apendice 1) y el
+Paso 2 ("Contract Implementation") del ciclo de monitoreo civico de
+iMonitor, que alli se hace con visitas y entrevistas, no con un puntaje.
 
 Fase 2 del README la daba como bloqueada ("requiere scraper nuevo"), pero el
 cruce BORA+Comprar+TGN ya existe en gob_bo_comprar_tgn (clave "flujo" de

@@ -1,6 +1,8 @@
 """
 indicadores/llamado_publicado.py
-Indicador iMonitor: "proceso de contratacion publicamente verificable" --
+Indicador 2 de D2.2 (iMonitor 2.0), "Call for tenders is published"
+(100 si hubo llamado publicado, 0 si no), adaptado: "proceso de contratacion
+publicamente verificable" --
 por cada adjudicacion, ¿existe un llamado a oferta publicado con anterioridad
 y rastreable en el Boletin Oficial? Una adjudicacion sin llamado previo
 visible es una senial de opacidad independiente de la via (directa/licitada):

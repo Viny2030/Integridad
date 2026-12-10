@@ -70,8 +70,9 @@ def _chi_cuadrado(observado: dict, esperado: dict, n: int) -> float:
 
 
 def analizar_benford(df: pd.DataFrame = None, minimo_procesos: int = 30) -> pd.DataFrame:
-    """Indicador 7 iMonitor: Ley de Benford sobre monto_limpio, agrupado por
-    organismo_canonico. Se excluyen organismos con menos de `minimo_procesos`
+    """Indicador 7 de D2.2 (Ley de Benford, por comprador) sobre monto_limpio
+    de contratos., agrupado por organismo_canonico. Misma regla que la version
+    sobre COMPR.AR (indicadores/onc_integridad.py). Se excluyen organismos con menos de `minimo_procesos`
     adjudicaciones: con pocas muestras el test no es confiable y solo
     generaria falsos positivos."""
     if df is None:

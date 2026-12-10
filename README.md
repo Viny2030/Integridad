@@ -70,6 +70,13 @@ ya existentes.
 como un proveedor distinto) y `hhi_max` (todas como uno solo, el valor que
 se publicaba antes). La alerta se dispara solo con `hhi_min > 2500`;
 `dato_insuficiente` marca organismos con mas de la mitad del monto sin CUIT.
+El HHI no es el indicador 8 de D2.2 (participacion de cada proveedor en el
+gasto de su comprador, puntaje por proceso): ese se calcula sobre COMPR.AR
+en `/api/onc/*`. El HHI queda como complemento de la plataforma contratos.,
+fuera del indice compuesto. Del mismo modo, `/api/ejecucion` no es un
+indicador de D2.2 sino la etapa de ejecucion (Apendice 1, "Contract
+performance"), y `/api/red_flags/llamado_publicado` es una adaptacion del
+indicador 2 sobre BORA.
 Antes de calcular se usan los CUIT recuperados de BORA cuando la
 recuperacion fue inequivoca (`fuentes/cuits_bora.py`).
 

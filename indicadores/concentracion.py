@@ -1,7 +1,16 @@
 """
 indicadores/concentracion.py
-Indicador 8 iMonitor: concentracion del gasto de un comprador en pocos
-proveedores (HHI, indice Herfindahl-Hirschman, sobre montos adjudicados).
+Concentracion del gasto de un comprador en pocos proveedores (HHI, indice
+Herfindahl-Hirschman, sobre montos adjudicados de contratos.).
+
+NO es el indicador 8 de D2.2 (iMonitor 2.0): ese indicador es la
+participacion de CADA proveedor en el gasto anual de su comprador, con
+puntaje continuo 100*(1 - participacion) por proceso, y se calcula sobre
+COMPR.AR en indicadores/onc_integridad.py (ind_participacion_proveedor). El
+HHI resume la misma idea a nivel del comprador (es la suma de los cuadrados
+de esas participaciones), con el umbral antitrust de 2500; queda como
+indicador complementario de la plataforma contratos., fuera del indice
+compuesto de iMonitor.
 
 Problema de datos (medido en vivo 2026-12-07): 52% de las filas de
 contratos.csv no trae CUIT, y esas filas suman 55% del monto. No hay forma
