@@ -11,3 +11,4 @@ data/procesado/*
 # restos locales: patches exportados y salidas de pytest redirigidas
 *.patch
 resultado_tests.txt
+.playwright-mcp/

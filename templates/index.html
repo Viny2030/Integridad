@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>integridad. — riesgo de integridad en compras públicas (metodología iMonitor)</title>
+  <meta name="description" content="Indicadores de integridad de iMonitor 2.0 / opentender calculados sobre las compras de la Administración Pública Nacional en COMPR.AR.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='integridad.css', v=version_estaticos) }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='integridad.js', v=version_estaticos) }}" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <button class="menu-btn" id="menu-btn" aria-label="Abrir menú">☰</button>
+    integridad. <span class="badge">iMonitor 2.0</span>
+  </div>
+  <div class="sub">Riesgo de integridad en las compras de la APN · datos abiertos de COMPR.AR</div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar">
+    <div class="grupo">Indicadores</div>
+    <a href="#resumen" data-panel="resumen">Resumen</a>
+    <a href="#procesos" data-panel="procesos">Procesos</a>
+    <a href="#organismos" data-panel="organismos">Organismos</a>
+    <a href="#proveedores" data-panel="proveedores">Proveedores</a>
+    <a href="#benford" data-panel="benford">Ley de Benford</a>
+    <div class="grupo">Método</div>
+    <a href="#metodologia" data-panel="metodologia">Metodología</a>
+    <a href="#calidad" data-panel="calidad">Calidad y validación</a>
+    <a href="#fuentes" data-panel="fuentes">Fuentes</a>
+    <div class="grupo">Sitio</div>
+    <a href="#acerca" data-panel="acerca">Acerca de</a>
+  </nav>
+
+  <main>
+    <!-- ─── RESUMEN ─── -->
+    <section class="panel" id="panel-resumen">
+      <h2>Resumen</h2>
+      <p class="lead">Indicadores de integridad de la metodología iMonitor 2.0 / opentender (D2.2, GTI 2025)
+        calculados sobre cada proceso de compra de bienes y servicios de la Administración Pública Nacional
+        publicado en COMPR.AR. Escala 0–100: <strong>100 = sin señales de riesgo</strong>.</p>
+      <div class="aviso">Un puntaje bajo es una señal para revisar el proceso a mano, no una prueba de corrupción.
+        Los indicadores son aproximaciones y pueden marcar procesos legítimos.</div>
+      <div id="resumen-contenido"></div>
+    </section>
+
+    <!-- ─── PROCESOS ─── -->
+    <section class="panel" id="panel-procesos">
+      <h2>Procesos</h2>
+      <p class="lead">Procesos ordenados del índice más bajo al más alto. Por defecto se exigen al menos 3
+        indicadores calculados: un índice armado con 1 o 2 es frágil para encabezar el ranking.</p>
+      <form class="filtros" id="form-procesos">
+        <label>Ejercicio <select name="ejercicio" data-ejercicios><option value="">Todos</option></select></label>
+        <label>Nro. SAF <input name="saf" placeholder="ej. 337" inputmode="numeric"></label>
+        <label>Mín. indicadores
+          <select name="minimo_indicadores"><option>1</option><option>2</option><option selected>3</option>
+            <option>4</option><option>5</option><option>6</option></select></label>
+        <label>Mostrar <select name="limit"><option>100</option><option selected>200</option><option>500</option>
+          <option>1000</option></select></label>
+        <button class="primario" type="submit">Aplicar</button>
+      </form>
+      <div id="procesos-contenido"></div>
+    </section>
+
+    <!-- ─── ORGANISMOS ─── -->
+    <section class="panel" id="panel-organismos">
+      <h2>Organismos</h2>
+      <p class="lead">Promedio de cada indicador por servicio administrativo financiero (SAF). Se excluyen los
+        organismos con pocos procesos: con una muestra chica, un promedio bajo es ruido.</p>
+      <form class="filtros" id="form-organismos">
+        <label>Ejercicio <select name="ejercicio" data-ejercicios><option value="">Todos</option></select></label>
+        <label>Mín. procesos <input name="minimo_procesos" value="30" inputmode="numeric"></label>
+        <button class="primario" type="submit">Aplicar</button>
+      </form>
+      <div id="organismos-contenido"></div>
+    </section>
+
+    <!-- ─── PROVEEDORES ─── -->
+    <section class="panel" id="panel-proveedores">
+      <h2>Proveedores: mercados distintos</h2>
+      <p class="lead">Indicador 9 de D2.2: rubros distintos en los que gana un proveedor, sobre la cantidad de
+        procesos que ganó. Un proveedor presente en demasiados mercados para su volumen puede ser una señal
+        (con excepciones, como los grandes conglomerados). Solo proveedores con 5 procesos o más.</p>
+      <div id="proveedores-contenido"></div>
+    </section>
+
+    <!-- ─── BENFORD ─── -->
+    <section class="panel" id="panel-benford">
+      <h2>Ley de Benford por unidad compradora</h2>
+      <p class="lead">Indicador 7 de D2.2: compara la distribución del primer dígito de los montos adjudicados de
+        cada unidad compradora con la esperada por la ley de Benford. Alerta solo si el desvío es
+        <strong>significativo</strong> (chi-cuadrado) <strong>y relevante</strong> (MAD de Nigrini).</p>
+      <div id="benford-contenido"></div>
+    </section>
+
+    <!-- ─── METODOLOGIA ─── -->
+    <section class="panel" id="panel-metodologia">
+      <h2>Metodología</h2>
+      <p class="lead">Marco: iMonitor 2.0 / opentender, «Corruption Risk Indicators in Public Procurement: An
+        updated opentender.eu framework» (D2.2, Government Transparency Institute, 2025).</p>
+      <div id="metodologia-contenido"></div>
+    </section>
+
+    <!-- ─── CALIDAD Y VALIDACION ─── -->
+    <section class="panel" id="panel-calidad">
+      <h2>Calidad de datos y validación</h2>
+      <p class="lead">Secciones 5.2 y 6.4 de D2.2: qué errores tienen los datos y qué se hace con cada uno, y si
+        cada indicador aporta información propia al índice.</p>
+      <div id="calidad-contenido"></div>
+    </section>
+
+    <!-- ─── FUENTES ─── -->
+    <section class="panel" id="panel-fuentes">
+      <h2>Fuentes y accesibilidad</h2>
+      <p class="lead">Accesibilidad de cada fuente según las cuatro categorías de D2.2 (sección 5.2.4), definidas
+        por el formato en que se obtienen los datos.</p>
+      <div id="fuentes-contenido"></div>
+    </section>
+
+    <!-- ─── ACERCA DE ─── -->
+    <section class="panel" id="panel-acerca">
+      <h2>Acerca de</h2>
+      <div class="prosa">
+        <h3>¿Qué es integridad.?</h3>
+        <p>Un monitor de riesgo de integridad en las compras públicas nacionales. Aplica la metodología del
+          proyecto europeo <a href="https://imonitor.govtransparency.eu/" target="_blank" rel="noopener">iMonitor</a>
+          —la misma que usa <a href="https://opentender.eu/" target="_blank" rel="noopener">opentender.eu</a>— a los
+          datos abiertos de COMPR.AR que publica la Oficina Nacional de Contrataciones.</p>
+        <h3>Cómo leer los puntajes</h3>
+        <ul>
+          <li>Cada indicador vale <span class="score verde">100</span> sin señal,
+            <span class="score ambar">50</span> con señal leve y <span class="score rojo">0</span> con señal de
+            riesgo. Algunos tienen valores intermedios (ver Metodología).</li>
+          <li>El <strong>índice de integridad</strong> es el promedio simple de los indicadores que se pudieron
+            calcular para ese proceso.</li>
+          <li>De los 11 indicadores de D2.2 se calculan 6: COMPR.AR no publica la cantidad de ofertas ni el
+            domicilio de los proveedores.</li>
+          <li>Un puntaje bajo es un punto de partida para revisar a mano, no una acusación. iMonitor propone
+            seguir con un análisis de escritorio (perfil de la empresa, documentos) y, si corresponde, un
+            monitoreo de la ejecución del contrato.</li>
+        </ul>
+        <h3>Relación con los otros sitios del ecosistema</h3>
+        <ul>
+          <li><a href="https://contratos.ecosistematransparencia.com.ar" target="_blank" rel="noopener">contratos.</a>
+            — adjudicaciones publicadas en el Boletín Oficial.</li>
+          <li><a href="https://comprar.ecosistematransparencia.com.ar" target="_blank" rel="noopener">comprar.</a>
+            — llamados y adjudicaciones de BORA, COMPR.AR y pagos de la TGN, día por día.</li>
+          <li><a href="https://decla.ecosistematransparencia.com.ar" target="_blank" rel="noopener">decla</a>
+            — declaraciones juradas patrimoniales.</li>
+          <li><a href="https://monitor.ecosistematransparencia.com.ar" target="_blank" rel="noopener">monitor.</a>
+            — índice de riesgo institucional.</li>
+        </ul>
+        <h3>Datos abiertos</h3>
+        <p>Todo lo que muestra este sitio sale de su API pública en JSON: <code>/api/onc/resumen</code>,
+          <code>/api/onc/procesos</code>, <code>/api/onc/organismos</code>, <code>/api/onc/proveedores</code>,
+          <code>/api/onc/benford</code>, <code>/api/onc/metodologia</code>, <code>/api/onc/calidad</code>,
+          <code>/api/onc/validacion</code> y <code>/api/accesibilidad</code>.</p>
+        <h3>Aviso</h3>
+        <p>Los indicadores son aproximaciones estadísticas del riesgo de corrupción. No constituyen prueba de
+          ninguna irregularidad ni imputan conductas a personas u organismos.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  integridad. · Fuente: COMPR.AR — Oficina Nacional de Contrataciones (datos.gob.ar, CC BY 4.0) · Metodología:
+  iMonitor 2.0 / opentender (GTI). Los puntajes son señales para revisar, no pruebas.
+</footer>
+</body>
+</html>

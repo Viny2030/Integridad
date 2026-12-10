@@ -263,6 +263,9 @@ def _mercados_distintos(adj: pd.DataFrame) -> tuple:
         "procesos": base.groupby("cuit_clave")["numero_procedimiento"].nunique(),
     }).dropna()
     prov = prov[prov["procesos"] >= MINIMO_PROCESOS_PROVEEDOR].copy()
+    # nombre mas frecuente bajo cada CUIT (el mismo CUIT aparece con variantes)
+    prov.insert(0, "proveedor", base.groupby("cuit_clave")["proveedor"].agg(
+        lambda s: s.value_counts().index[0] if s.notna().any() else None).reindex(prov.index))
     prov["rubros_por_proceso"] = (prov["rubros_distintos"] / prov["procesos"]).round(3)
     puntaje, umbrales = _puntaje_por_cuantiles(prov["rubros_por_proceso"], pd.Series("todos", index=prov.index),
                                                CUANTILES_MERCADOS_DISTINTOS, "superior")
@@ -400,6 +403,34 @@ def bandera_roja(procesos: pd.DataFrame) -> pd.DataFrame:
     for c in INDICADORES_POR_CUANTILES + INDICADORES_CONTINUOS:
         roja[c] = procesos[c] < UMBRAL_ROJA_CUANTILES
     return roja
+
+
+def resumen_general(procesos: pd.DataFrame) -> dict:
+    """Cifras de portada del sitio: totales, evolucion por ejercicio,
+    distribucion del indice y banderas rojas por indicador."""
+    if procesos.empty:
+        return {"procesos": 0, "indice_promedio": None, "pct_con_bandera_roja": None,
+                "por_ejercicio": [], "distribucion_indice": [], "banderas_rojas_por_indicador": {}}
+    roja = bandera_roja(procesos)
+    alguna = roja.any(axis=1)
+    por_ejercicio = (procesos.assign(_roja=alguna).groupby("ejercicio")
+                     .agg(procesos=("indice_integridad", "size"), indice_promedio=("indice_integridad", "mean"),
+                          pct_con_bandera_roja=("_roja", "mean")))
+    # tramos de 10 puntos; el ultimo incluye el 100
+    conteo = pd.cut(procesos["indice_integridad"], bins=[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100.01],
+                    right=False).value_counts(sort=False)
+    return {
+        "procesos": int(len(procesos)),
+        "indice_promedio": round(float(procesos["indice_integridad"].mean()), 1),
+        "pct_con_bandera_roja": round(float(alguna.mean() * 100), 1),
+        "por_ejercicio": [{"ejercicio": str(e), "procesos": int(f.procesos),
+                           "indice_promedio": round(float(f.indice_promedio), 1),
+                           "pct_con_bandera_roja": round(float(f.pct_con_bandera_roja * 100), 1)}
+                          for e, f in por_ejercicio.iterrows()],
+        "distribucion_indice": [{"desde": int(i.left), "hasta": min(int(round(i.right)), 100), "procesos": int(n)}
+                                for i, n in conteo.items()],
+        "banderas_rojas_por_indicador": {c: int(roja[c].sum()) for c in INDICADORES},
+    }
 
 
 def resumen_por_organismo(procesos: pd.DataFrame, minimo_procesos: int = 30) -> pd.DataFrame:

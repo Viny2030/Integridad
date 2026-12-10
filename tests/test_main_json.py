@@ -50,3 +50,17 @@ def test_auditoria_fuente_acota_n_entre_0_y_el_maximo(monkeypatch):
     for n in (1000, -5, 7):
         assert cliente.get(f"/api/auditoria/fuente?n={n}").status_code == 200
     assert pedidos == [main.MAXIMO_AUDITORIA, 0, 7]
+
+
+def test_status_responde_sin_calcular_nada():
+    resp = main.app.test_client().get("/api/status")
+    assert resp.status_code == 200 and resp.get_json()["ok"] is True
+
+
+def test_home_sirve_el_sitio_con_sus_estaticos():
+    cliente = main.app.test_client()
+    resp = cliente.get("/")
+    html = resp.get_data(as_text=True)
+    assert resp.status_code == 200 and "integridad." in html
+    assert "/static/integridad.js" in html and "/static/integridad.css" in html
+    assert cliente.get("/static/integridad.js").status_code == 200

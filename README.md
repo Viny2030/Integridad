@@ -8,6 +8,18 @@ Este monitor es aislado y aditivo: no modifica ni depende de escribir
 en ningun otro repo del ecosistema (comprar., contratos., monitor., decla.).
 Todo dato externo se consume SOLO LECTURA, via API publica o scraping propio.
 
+## Sitio
+`/` sirve una sola pagina (`templates/index.html`, `static/integridad.css`,
+`static/integridad.js`) con el mismo diseño que los demas sitios del
+ecosistema. Consume solo la API publica: Resumen (`/api/onc/resumen`),
+Procesos, Organismos, Proveedores, Ley de Benford, Metodologia (los 11
+indicadores de D2.2, alcance y variables minimas), Calidad y validacion,
+Fuentes (`/api/accesibilidad`) y Acerca de. Cada seccion carga sus datos al
+abrirse, con estados de carga, vacio y error; el primer pedido calcula todo
+COMPR.AR (~20 s) y despues queda en memoria. `/api/status` responde sin
+calcular nada (healthcheck). Local: `python main.py` y abrir
+http://127.0.0.1:5012/.
+
 ## Fases de construccion
 - Fase 0: perfiles.py + calidad_datos.py (sin scraper nuevo, usa API de contratos.)
 - Fase 1: red_flags.py basico (parsing sobre texto BORA ya existente)

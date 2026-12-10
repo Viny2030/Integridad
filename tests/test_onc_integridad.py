@@ -201,3 +201,25 @@ def test_cuit_de_spr_con_digito_verificador_repetido_es_el_mismo_proveedor():
         _adj("P3", "DE811140297", 100.0),                  # proveedor del exterior: tal cual
     ]))
     assert adj["cuit_clave"].tolist() == ["30714438987", "30714438987", "30-714438981-7", "DE811140297"]
+
+
+def test_resumen_general_cuenta_por_ejercicio_tramos_y_banderas():
+    base = {c: 100.0 for c in oi.INDICADORES}
+    procesos = pd.DataFrame([
+        {**base, "ejercicio": "2025", "indice_integridad": 100.0},
+        {**base, "ejercicio": "2025", "indice_integridad": 50.0, "ind_tipo_procedimiento": 0.0},
+        {**base, "ejercicio": "2026", "indice_integridad": 5.0},
+    ])
+    r = oi.resumen_general(procesos)
+    assert r["procesos"] == 3 and r["indice_promedio"] == 51.7
+    assert r["pct_con_bandera_roja"] == 33.3
+    assert r["por_ejercicio"][0] == {"ejercicio": "2025", "procesos": 2, "indice_promedio": 75.0,
+                                     "pct_con_bandera_roja": 50.0}
+    tramos = {(t["desde"], t["hasta"]): t["procesos"] for t in r["distribucion_indice"]}
+    assert len(tramos) == 10 and sum(tramos.values()) == 3
+    assert tramos[(90, 100)] == 1 and tramos[(50, 60)] == 1 and tramos[(0, 10)] == 1
+    assert r["banderas_rojas_por_indicador"]["ind_tipo_procedimiento"] == 1
+
+
+def test_resumen_general_vacio():
+    assert oi.resumen_general(pd.DataFrame(columns=["ejercicio", "indice_integridad", *oi.INDICADORES]))["procesos"] == 0

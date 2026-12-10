@@ -2,7 +2,7 @@ import math
 import os
 
 import pandas as pd
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 from flask.json.provider import DefaultJSONProvider
 
 from fuentes.contratos_api import obtener_contratos
@@ -44,9 +44,25 @@ class _ProveedorJSON(DefaultJSONProvider):
 app = Flask(__name__)
 app.json = _ProveedorJSON(app)
 
+@app.context_processor
+def _version_estaticos():
+    """?v= en los enlaces a static/: cambia con cada modificacion de los
+    archivos, asi el navegador no sigue usando un JS o CSS viejo de su cache."""
+    carpeta = app.static_folder
+    mtimes = [os.path.getmtime(os.path.join(carpeta, f)) for f in os.listdir(carpeta)] if os.path.isdir(carpeta) else [0]
+    return {"version_estaticos": int(max(mtimes, default=0))}
+
+
 @app.route("/")
 def home():
-    return "integridad. - Fases 0, 1 y 3 activas, Fase 2 parcial; indicadores iMonitor sobre COMPR.AR en /api/onc/metodologia"
+    # sitio: una sola pagina que consume /api/* (templates/index.html, static/)
+    return render_template("index.html")
+
+
+@app.route("/api/status")
+def api_status():
+    # liviano: no dispara el calculo de COMPR.AR (sirve de healthcheck)
+    return jsonify({"ok": True, "servicio": "integridad."})
 
 @app.route("/api/perfiles/organismo")
 def api_perfil_organismo():
@@ -187,6 +203,12 @@ def api_onc_proveedores():
     limite = _limite(100)
     orden = prov.sort_values(["ind_mercados_distintos", "rubros_por_proceso"], ascending=[True, False])
     return jsonify(_registros(orden.head(limite)))
+
+
+@app.route("/api/onc/resumen")
+def api_onc_resumen():
+    # portada del sitio: totales, evolucion por ejercicio, distribucion del indice
+    return jsonify(onc_integridad.resumen_general(onc_integridad.obtener_resultado()["procesos"]))
 
 
 @app.route("/api/onc/calidad")
