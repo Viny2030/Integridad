@@ -186,3 +186,16 @@ def test_bandera_roja_cuenta_bloques_mayormente_rojos_solo_en_indicadores_por_cu
         {**base, "ind_tipo_procedimiento": 0.0},
     ])
     assert oi.bandera_roja(procesos).any(axis=1).tolist() == [True, False, False, True]
+
+
+def test_cuit_de_spr_con_digito_verificador_repetido_es_el_mismo_proveedor():
+    # Las filas SPR (solicitudes de provision) escriben el CUIT con el digito
+    # verificador duplicado: 30-714438987-7 es 30-71443898-7. Sin corregirlo
+    # el mismo proveedor quedaba con dos claves en los indicadores 8 y 9.
+    adj = oi._preparar_adjudicaciones(pd.DataFrame([
+        _adj("P0", "30-71443898-7", 100.0),
+        _adj("P1", "30-714438987-7", 100.0, tipo="SPR"),
+        _adj("P2", "30-714438981-7", 100.0, tipo="SPR"),   # penultimo != ultimo: no se toca
+        _adj("P3", "DE811140297", 100.0),                  # proveedor del exterior: tal cual
+    ]))
+    assert adj["cuit_clave"].tolist() == ["30714438987", "30714438987", "30-714438981-7", "DE811140297"]

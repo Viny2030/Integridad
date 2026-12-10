@@ -32,6 +32,7 @@ from fuentes.feriados import fechas_feriado, cobertura as cobertura_feriados
 from fuentes.normalizar import _sin_acentos
 from indicadores.benford import (_DISTRIBUCION_BENFORD, _chi_cuadrado, _mad, _primer_digito,
                                  conformidad_nigrini, puntaje_benford, CHI2_CRITICO, MAD_NIGRINI)
+from fuentes.cuits_bora import cuit_valido
 from indicadores.verificacion_fuente import _norm_cuit
 
 # --- parametros -------------------------------------------------------------
@@ -253,6 +254,16 @@ def _preparar_adjudicaciones(adj: pd.DataFrame) -> pd.DataFrame:
     adj["comprador"] = adj["nro_saf"].astype(str) + "|" + adj["nro_uoc"].astype(str)
     # 11 digitos -> clave; formatos raros (ej. 9 caracteres, proveedores del exterior) se dejan tal cual
     norm = adj["cuit"].map(lambda c: _norm_cuit(c) if isinstance(c, str) else None)
+    # Las filas SPR (solicitudes de provision, ~26% de Adjudicaciones.csv)
+    # escriben el CUIT con el digito verificador duplicado: "30-714347159-9"
+    # es 30-71434715-9 (medido 2026-12-10: 99,9% de los CUIT de 12 digitos
+    # tienen penultimo == ultimo y, sin el repetido, el 99,9% es un CUIT
+    # valido). Sin corregirlo, el mismo proveedor tenia dos claves y se
+    # partian su participacion (ind. 8) y sus procesos (ind. 9).
+    sin_repetido = norm.str[:10] + norm.str[11:]
+    repetido = (norm.str.len() == 12) & (norm.str[10] == norm.str[11]) & sin_repetido.map(
+        lambda c: isinstance(c, str) and cuit_valido(c))
+    norm = norm.where(~repetido, sin_repetido)
     adj["cuit_clave"] = norm.where(norm.str.len() == 11, adj["cuit"])
     return adj
 
