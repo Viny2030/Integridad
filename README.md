@@ -109,7 +109,8 @@ No calculables con esta fuente: single bidding (1), guarida fiscal (6), NLP
 
 Rutas: `/api/onc/metodologia`, `/api/onc/procesos` (`ejercicio`, `saf`,
 `limit`, `minimo_indicadores`), `/api/onc/organismos` (`ejercicio`,
-`minimo_procesos`), `/api/onc/proveedores`. El primer request carga y calcula
+`minimo_procesos`), `/api/onc/proveedores`, `/api/onc/calidad`,
+`/api/onc/validacion`. El primer request carga y calcula
 todo (~15-20 s); despues queda en memoria hasta que cambien los CSV.
 
 ### Ley de Benford: significativo Y relevante (2026-12-07)
@@ -180,3 +181,29 @@ Resultado: bandera roja por plazo de publicacion 12.916 procesos (9,9%), por
 plazo de decision 8.900 y por mercados distintos 1.527; indice promedio
 84,98 -> 83,45, porque las colas ahora marcan su cuantil completo en vez de
 quedar por debajo por los empates.
+
+### Calidad de datos y validacion de indicadores, segun D2.2 (2026-12-10)
+`indicadores/onc_validacion.py` aplica dos secciones de D2.2 que faltaban:
+
+- Calidad de datos (5.2.3 y Apendice 2), en `/api/onc/calidad`. Ninguna
+  variable supera el 10% de faltantes que D2.2 da como aceptable (el
+  apartado de directas se mide solo sobre directas: 1,1%). Errores
+  encontrados y que se hace con cada uno: 55.747 CUIT de filas SPR con el
+  digito verificador repetido (30-714347159-9 = 30-71434715-9), que se
+  corrigen; antes partian al mismo proveedor en dos claves en los
+  indicadores 8 y 9 (952 CUIT de otro formato, en general proveedores del
+  exterior, quedan tal cual). 122 procesos con apertura anterior a la
+  publicacion y 79 con adjudicacion anterior a la apertura: ese plazo no
+  puntua. 220 adjudicaciones identicas en todas las columnas: se informan
+  pero no se descartan, porque el CSV no trae id de linea. 1.493
+  adjudicaciones de ventas del Estado ("Genera Recursos") ya no entran en
+  Benford, participacion ni mercados (antes solo se excluian de
+  convocatorias).
+- Validacion (6.4 y 6.7), en `/api/onc/validacion`. Sin cantidad de
+  ofertas no hay validacion contra single bidding; se mide la correlacion
+  de Spearman entre indicadores y cuanto discrimina cada uno. Ningun par
+  es colineal (todas |r| < 0,2): cada indicador aporta informacion propia.
+  Dos discriminan poco: participacion del proveedor (ind. 8, puntaje
+  continuo, nunca llega a 0 a nivel UOC) y Benford (0,3% de procesos en
+  rojo). Pesan en el promedio casi siempre como 100 y lo empujan hacia
+  arriba; `/api/onc/metodologia` lo resume en `validacion`.

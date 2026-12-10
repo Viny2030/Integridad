@@ -189,6 +189,18 @@ def api_onc_proveedores():
     return jsonify(_registros(orden.head(limite)))
 
 
+@app.route("/api/onc/calidad")
+def api_onc_calidad():
+    # D2.2 5.2.3 / Apendice 2: faltantes, duplicados, contradicciones, formatos, atipicos
+    return jsonify(onc_integridad.obtener_resultado()["calidad_datos"])
+
+
+@app.route("/api/onc/validacion")
+def api_onc_validacion():
+    # D2.2 6.4 / 6.7: correlacion entre indicadores y poder de discriminacion
+    return jsonify(onc_integridad.obtener_resultado()["validacion"])
+
+
 @app.route("/api/onc/benford")
 def api_onc_benford():
     # detalle por unidad compradora: chi-cuadrado, MAD y conformidad de Nigrini

@@ -33,6 +33,7 @@ from fuentes.normalizar import _sin_acentos
 from indicadores.benford import (_DISTRIBUCION_BENFORD, _chi_cuadrado, _mad, _primer_digito,
                                  conformidad_nigrini, puntaje_benford, CHI2_CRITICO, MAD_NIGRINI)
 from fuentes.cuits_bora import cuit_valido
+from indicadores import onc_validacion
 from indicadores.verificacion_fuente import _norm_cuit
 
 # --- parametros -------------------------------------------------------------
@@ -247,32 +248,46 @@ def _mercados_distintos(adj: pd.DataFrame) -> tuple:
     return prov, umbrales.get("todos", {})
 
 
+def _clave_cuit(cuit: pd.Series) -> pd.Series:
+    """CUIT en solo-digitos como clave de proveedor. Formatos raros (ej. 9
+    caracteres, proveedores del exterior) se dejan tal cual.
+
+    Las filas SPR (solicitudes de provision, ~26% de Adjudicaciones.csv)
+    escriben el CUIT con el digito verificador duplicado: "30-714347159-9"
+    es 30-71434715-9 (medido 2026-12-10: 99,9% de los CUIT de 12 digitos
+    tienen penultimo == ultimo y, sin el repetido, el 99,9% es un CUIT
+    valido). Sin corregirlo, el mismo proveedor tenia dos claves y se
+    partian su participacion (ind. 8) y sus procesos (ind. 9)."""
+    norm = cuit.map(lambda c: _norm_cuit(c) if isinstance(c, str) else None)
+    sin_repetido = norm.str[:10] + norm.str[11:]
+    repetido = (norm.str.len() == 12) & (norm.str[10] == norm.str[11]) & sin_repetido.map(
+        lambda c: isinstance(c, str) and cuit_valido(c))
+    norm = norm.where(~repetido, sin_repetido)
+    return norm.where(norm.str.len() == 11, cuit)
+
+
 def _preparar_adjudicaciones(adj: pd.DataFrame) -> pd.DataFrame:
     adj = adj.copy()
     if "monto_ars" not in adj:  # sin cotizaciones (convertir_a_pesos no corrio): solo pesos
         adj["monto_ars"] = adj["monto"].where(adj["moneda"] == "Peso Argentino")
     adj["comprador"] = adj["nro_saf"].astype(str) + "|" + adj["nro_uoc"].astype(str)
-    # 11 digitos -> clave; formatos raros (ej. 9 caracteres, proveedores del exterior) se dejan tal cual
-    norm = adj["cuit"].map(lambda c: _norm_cuit(c) if isinstance(c, str) else None)
-    # Las filas SPR (solicitudes de provision, ~26% de Adjudicaciones.csv)
-    # escriben el CUIT con el digito verificador duplicado: "30-714347159-9"
-    # es 30-71434715-9 (medido 2026-12-10: 99,9% de los CUIT de 12 digitos
-    # tienen penultimo == ultimo y, sin el repetido, el 99,9% es un CUIT
-    # valido). Sin corregirlo, el mismo proveedor tenia dos claves y se
-    # partian su participacion (ind. 8) y sus procesos (ind. 9).
-    sin_repetido = norm.str[:10] + norm.str[11:]
-    repetido = (norm.str.len() == 12) & (norm.str[10] == norm.str[11]) & sin_repetido.map(
-        lambda c: isinstance(c, str) and cuit_valido(c))
-    norm = norm.where(~repetido, sin_repetido)
-    adj["cuit_clave"] = norm.where(norm.str.len() == 11, adj["cuit"])
+    adj["cuit_clave"] = _clave_cuit(adj["cuit"])
     return adj
 
 
 def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
     """Calcula todo de una vez. Devuelve {"procesos", "proveedores", "umbrales"}."""
+    conv_original = conv
     conv = conv[conv["tipo_operacion"] == "Proceso de Compra"].copy()  # "Genera Recursos" = ventas del Estado
     conv["comprador"] = conv["nro_saf"].astype(str) + "|" + conv["nro_uoc"].astype(str)
     conv["tipo_norm"] = conv["tipo_procedimiento"].map(_texto)
+    # Calidad sobre los datos tal como vienen, antes de filtrar y depurar
+    # (D2.2 5.2.3 / Apendice 2, ver indicadores/onc_validacion.py).
+    calidad = onc_validacion.calidad_datos(conv_original, adj)
+    # Ventas del Estado fuera tambien de adjudicaciones: su "proveedor" es quien
+    # le compra al Estado y contaminaba Benford, participacion y mercados.
+    if "tipo_operacion" in adj.columns:
+        adj = adj[adj["tipo_operacion"] == "Proceso de Compra"]
     adj = _preparar_adjudicaciones(adj)
 
     # 3 tipo de procedimiento
@@ -337,6 +352,8 @@ def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
         "umbrales": {"plazo_publicacion_dias_habiles": umbral_pub, "plazo_decision_dias_habiles": umbral_dec,
                      "mercados_distintos_rubros_por_proceso": umbral_merc},
         "conversion_moneda": _resumen_conversion(adj),
+        "calidad_datos": calidad,
+        "validacion": onc_validacion.validar_indicadores(conv[columnas], INDICADORES, bandera_roja(conv)),
     }
 
 
@@ -447,4 +464,32 @@ def metodologia(resultado: dict) -> dict:
             "benford_regla": "alerta solo si el desvio es significativo (chi-cuadrado) Y relevante (MAD)",
         },
         "no_disponibles": NO_DISPONIBLES,
+        "calidad_datos": _resumen_calidad(resultado.get("calidad_datos")),
+        "validacion": _resumen_validacion(resultado.get("validacion")),
+    }
+
+
+def _resumen_calidad(calidad):
+    """Lo esencial para /api/onc/metodologia; el detalle esta en /api/onc/calidad."""
+    if not calidad:
+        return None
+    fuera = [f"{tabla}.{v}" for tabla, variables in calidad["faltantes"].items()
+             for v, info in variables.items() if not info["aceptable"]]
+    return {
+        "variables_con_faltantes_sobre_umbral": fuera,
+        "adjudicaciones_duplicadas": calidad["duplicacion"]["adjudicaciones_filas_identicas"],
+        "contradicciones_de_fechas": calidad["contradiccion"]["apertura_antes_de_publicacion"]
+                                     + calidad["contradiccion"]["adjudicacion_antes_de_apertura"],
+        "cuit_corregidos": calidad["formato"]["cuit_dv_repetido_corregido"],
+        "detalle": "/api/onc/calidad",
+    }
+
+
+def _resumen_validacion(validacion):
+    if not validacion:
+        return None
+    return {
+        "pares_con_alerta": validacion["pares_con_alerta"],
+        "indicadores_con_alerta": validacion["indicadores_con_alerta"],
+        "detalle": "/api/onc/validacion",
     }
