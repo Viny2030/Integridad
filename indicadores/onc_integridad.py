@@ -60,7 +60,9 @@ CUANTILES_PLAZO_PUBLICACION = (0.10, 0.25)   # cola corta: plazo demasiado breve
 CUANTILES_PLAZO_DECISION = (0.05, 0.10)      # ambas colas: demasiado rapido o demasiado lento
 CUANTILES_MERCADOS_DISTINTOS = (0.05, 0.10)  # cola alta: demasiados rubros por proceso
 
-MINIMO_ADJUDICACIONES_COMPRADOR = 5   # ind. 8: con menos, la participacion es trivialmente alta
+SIN_DATO = "sin dato"  # clave para SAF/UOC faltantes (groupby descarta los NaN)
+
+MINIMO_ADJUDICACIONES_COMPRADOR = 5  # ind. 8: con menos, la participacion es trivialmente alta
 MINIMO_PROCESOS_PROVEEDOR = 5         # ind. 9
 MINIMO_MONTOS_BENFORD = 30            # ind. 7 (mismo criterio que indicadores/benford.py)
 
@@ -323,6 +325,13 @@ def _preparar_adjudicaciones(adj: pd.DataFrame) -> pd.DataFrame:
     adj = adj.copy()
     if "monto_ars" not in adj:  # sin cotizaciones (convertir_a_pesos no corrio): solo pesos
         adj["monto_ars"] = adj["monto"].where(adj["moneda"] == "Peso Argentino")
+    # un monto negativo bajaba el gasto total del comprador: la participacion
+    # de otro proveedor podia superar el 100% (ind. 8 < 0) y pct_gasto_saf de
+    # la red pasar de 100. Se trata como monto desconocido (hoy no hay: 0 filas)
+    adj["monto_ars"] = adj["monto_ars"].where(adj["monto_ars"] >= 0)
+    for c in ("nro_saf", "saf", "nro_uoc"):
+        if c in adj.columns:
+            adj[c] = adj[c].fillna(SIN_DATO)
     adj["comprador"] = adj["nro_saf"].astype(str) + "|" + adj["nro_uoc"].astype(str)
     adj["cuit_clave"] = _clave_cuit(adj["cuit"])
     return adj
@@ -332,11 +341,23 @@ def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
     """Calcula todo de una vez. Devuelve {"procesos", "proveedores", "umbrales"}."""
     conv_original = conv
     conv = conv[conv["tipo_operacion"] == "Proceso de Compra"].copy()  # "Genera Recursos" = ventas del Estado
+    # groupby descarta las claves NaN: un proceso sin SAF desaparecia del
+    # resumen por organismo y de la red sin aviso (hoy hay 0; la calidad se
+    # mide abajo sobre los datos crudos, asi que el faltante sigue informado)
+    for c in ("nro_saf", "saf", "nro_uoc", "uoc"):
+        if c in conv.columns:
+            conv[c] = conv[c].fillna(SIN_DATO)
     conv["comprador"] = conv["nro_saf"].astype(str) + "|" + conv["nro_uoc"].astype(str)
     conv["tipo_norm"] = conv["tipo_procedimiento"].map(_texto)
     # Calidad sobre los datos tal como vienen, antes de filtrar y depurar
     # (D2.2 5.2.3 / Apendice 2, ver indicadores/onc_validacion.py).
     calidad = onc_validacion.calidad_datos(conv_original, adj)
+    # despues de medir la calidad (que las cuenta): fechas imposibles = faltantes.
+    # copia: no modificar el DataFrame de quien llama
+    adj = adj.copy()
+    conv["fecha_apertura"] = conv["fecha_apertura"].mask(onc_validacion.apertura_imposible(conv))
+    conv["fecha_publicacion"] = conv["fecha_publicacion"].mask(onc_validacion.fecha_imposible(conv["fecha_publicacion"]))
+    adj["fecha_adjudicacion"] = adj["fecha_adjudicacion"].mask(onc_validacion.fecha_imposible(adj["fecha_adjudicacion"]))
     # Ventas del Estado fuera tambien de adjudicaciones: su "proveedor" es quien
     # le compra al Estado y contaminaba Benford, participacion y mercados.
     if "tipo_operacion" in adj.columns:
@@ -445,8 +466,11 @@ def red_organismo_proveedor(conv: pd.DataFrame, adj: pd.DataFrame, prov: pd.Data
         "procesos_bandera_roja": g["roja"].sum().astype(int),
         "indice_promedio": g["indice_integridad"].mean().round(1),
     })
+    # drop_duplicates: con un numero de proceso repetido en Convocatorias.csv,
+    # map sobre un indice no unico tiraba InvalidIndexError y se caia todo el
+    # calculo (hoy hay 0 repetidos; la calidad los cuenta)
     a = a.assign(nro_saf_proceso=a["numero_procedimiento"].map(
-        procesos.set_index("numero_procedimiento")["nro_saf"]))
+        procesos.drop_duplicates("numero_procedimiento").set_index("numero_procedimiento")["nro_saf"]))
     monto = a.groupby(["nro_saf_proceso", "cuit_clave"])["monto_ars"].sum(min_count=1)
     monto.index.names = ["nro_saf", "cuit_clave"]
     red["monto_ars"] = monto.reindex(red.index)
@@ -656,6 +680,21 @@ def _obtener_resultado(forzar: bool) -> dict:
     return _cache_calculo["resultado"]
 
 
+def procesos_fuera_de_cobertura(procesos: pd.DataFrame, cobertura: dict) -> dict:
+    """Procesos con alguna fecha de plazo fuera de los anios del calendario de
+    feriados: ahi dias_habiles no resta feriados y los plazos (ind. 4 y 5)
+    salen inflados. Antes no se avisaba: un ejercicio nuevo sin correr
+    tareas/actualizar_feriados.py pasaba sin que nadie lo notara."""
+    columnas = [c for c in ("fecha_publicacion", "fecha_apertura", "fecha_primera_adjudicacion")
+                if c in procesos.columns]
+    if not columnas or not cobertura.get("desde"):
+        return {"procesos": int(len(procesos)) if columnas else 0, "anios": []}
+    anios = pd.concat([pd.to_datetime(procesos[c], errors="coerce").dt.year for c in columnas], axis=1)
+    fuera = anios.lt(cobertura["desde"]) | anios.gt(cobertura["hasta"])
+    return {"procesos": int(fuera.any(axis=1).sum()),
+            "anios": sorted({int(a) for a in anios[fuera].stack().dropna()})}
+
+
 def metodologia(resultado: dict) -> dict:
     p = resultado["procesos"]
     return {
@@ -672,6 +711,7 @@ def metodologia(resultado: dict) -> dict:
             "calendario": "data/referencia/feriados_nacionales.csv (2016-2020: nolaborables + Decreto "
                           "923/2017; 2021 en adelante: ArgentinaDatos)",
             "cobertura": cobertura_feriados(),
+            "procesos_fuera_de_cobertura": procesos_fuera_de_cobertura(p, cobertura_feriados()),
         },
         "monedas": {
             "criterio": "montos en otra moneda pasados a pesos con el tipo de cambio del BCRA "

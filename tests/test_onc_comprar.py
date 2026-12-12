@@ -99,3 +99,10 @@ def test_sin_csv_local_y_onc_caida_falla(tmp_path, monkeypatch):
     _requests_caido(monkeypatch)
     with pytest.raises(oc.requests.ConnectionError):
         oc._ruta_local("convocatorias")
+
+
+def test_columna_renombrada_por_la_onc_da_un_error_que_dice_cual_falta(tmp_path):
+    cab = _CAB_CONV.replace("Fecha de Apertura", "Fecha Apertura")
+    ruta = _escribir(tmp_path, "c.csv", cab, [])
+    with pytest.raises(oc.EsquemaCambiado, match="Fecha de Apertura"):
+        leer_convocatorias(ruta)

@@ -78,3 +78,17 @@ def test_cache_devuelve_copia_y_no_se_contamina(cache_limpio):
     otra = api.obtener_contratos()
     assert "primer_digito" not in otra.columns
     assert otra.loc[0, "monto_limpio"] == 100.0
+
+
+def test_csv_sin_charset_se_lee_como_utf8(monkeypatch):
+    import requests as rq
+    from fuentes import contratos_api as ca
+    resp = rq.Response()
+    resp.status_code = 200
+    resp.headers["Content-Type"] = "text/csv"
+    resp._content = "organismo_contratante;monto_adjudicado_bora\nMinisterio de Economía;$ 10\n".encode("utf-8")
+    # lo que hace el adaptador HTTP real: sin charset, text/* -> ISO-8859-1
+    resp.encoding = rq.utils.get_encoding_from_headers(resp.headers)
+    monkeypatch.setattr(ca.requests, "get", lambda *a, **k: resp)
+    df = ca._descargar_contratos()
+    assert df.loc[0, "organismo_contratante"] == "Ministerio de Economía"

@@ -52,6 +52,10 @@ def _descargar_contratos() -> pd.DataFrame:
     url = f"{CONTRATOS_API_URL}/api/contratos.csv"
     resp = requests.get(url, headers=_HEADERS, timeout=30)
     resp.raise_for_status()
+    # el servicio declara charset=utf-8 (verificado 2026-12-12); si un dia no lo
+    # manda, requests asume ISO-8859-1 para text/* y los acentos se rompen
+    if "charset" not in resp.headers.get("Content-Type", "").lower():
+        resp.encoding = "utf-8"
     df = pd.read_csv(io.StringIO(resp.text), sep=";")
     df["monto_limpio"] = df["monto_adjudicado_bora"].apply(limpiar_monto)
     return df

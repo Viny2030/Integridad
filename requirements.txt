@@ -1,7 +1,12 @@
-﻿flask
-requests
-pandas
-python-dotenv
-beautifulsoup4
-sqlalchemy
-psycopg2-binary
+# Versiones fijas: las del .venv con el que pasa la suite (2026-12-12, Python 3.13).
+# Sin fijar, una instalacion nueva podia traer otro pandas mayor con otra
+# semantica de copias y tipos de texto. Para actualizar: subir la version,
+# correr pytest y republicar (python -m tareas.publicar_onc).
+flask==3.1.3
+requests==2.34.2
+pandas==3.1.1
+numpy==2.5.5
+python-dotenv==1.2.4
+beautifulsoup4==4.15.0
+sqlalchemy==2.1.10
+psycopg2-binary==2.9.13

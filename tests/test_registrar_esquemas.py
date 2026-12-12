@@ -100,8 +100,8 @@ def test_esquema_onc_lee_solo_el_encabezado(monkeypatch):
             raise AssertionError("no deberia seguir leyendo")
 
     monkeypatch.setattr(re_.requests, "get", lambda url, **kw: Resp(url))
-    assert re_.esquema_onc() == {"adjudicaciones": ["Número Procedimiento", "Nro SAF"],
-                                 "convocatorias": ["Número Procedimiento", "Nro SAF"]}
+    # la validacion de columnas de esquema_onc se prueba aparte (abajo)
+    assert re_._primera_linea("https://x/Convocatorias.csv") == "Número Procedimiento;Nro SAF"
 
 
 def test_main_sale_con_1_si_fallan_todas_las_fuentes(tmp_path, monkeypatch):
@@ -111,3 +111,16 @@ def test_main_sale_con_1_si_fallan_todas_las_fuentes(tmp_path, monkeypatch):
     assert re_.main(str(tmp_path / "r.jsonl")) == 1
     monkeypatch.setattr(re_, "FUENTES", {"a": caida, "b": lambda: {"v": 1}})
     assert re_.main(str(tmp_path / "r2.jsonl")) == 0
+
+
+def test_esquema_onc_falla_si_falta_una_columna_que_usa_el_calculo(monkeypatch):
+    from fuentes import onc_comprar
+    cabeceras = {"convocatorias": list(onc_comprar.COLUMNAS_CONVOCATORIAS),
+                 "adjudicaciones": [c for c in onc_comprar.COLUMNAS_ADJUDICACIONES if c != "CUIT"]}
+    por_url = {onc_comprar.URLS[n]: ";".join(c) for n, c in cabeceras.items()}
+    monkeypatch.setattr(re_, "_primera_linea", lambda url: por_url[url])
+    with pytest.raises(onc_comprar.EsquemaCambiado, match="CUIT"):
+        re_.esquema_onc()
+    cabeceras["adjudicaciones"].append("CUIT")
+    por_url = {onc_comprar.URLS[n]: ";".join(c) for n, c in cabeceras.items()}
+    assert set(re_.esquema_onc()) == {"convocatorias", "adjudicaciones"}

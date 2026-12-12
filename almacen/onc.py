@@ -151,6 +151,15 @@ def leer_documento(engine, clave: str):
     return json.loads(fila[0]) if fila else None
 
 
+def _orden_texto(engine, columna: str) -> str:
+    """Columna de texto para ORDER BY con orden binario, el mismo de pandas y
+    SQLite. PostgreSQL ordena segun la collation de la base (en_US.utf8 en la
+    imagen oficial), que ignora la puntuacion: "160-0001-CDI24" quedaba antes
+    que "16-0007-CDI24" y, con empates de indice, /api/onc/procesos?limit=
+    devolvia otros procesos que el calculo en memoria (medido 2026-12-12)."""
+    return f'{columna} COLLATE "C"' if engine.dialect.name == "postgresql" else columna
+
+
 def _leer(engine, tabla: str, sql: str, params: dict) -> pd.DataFrame:
     if not inspect(engine).has_table(tabla):
         return pd.DataFrame()
@@ -175,7 +184,8 @@ def leer_procesos(engine, ejercicio: str = None, saf: str = None, minimo_indicad
         filtros.append("nro_saf = :saf")
         params["saf"] = saf
     sql = (f"SELECT * FROM onc_procesos WHERE {' AND '.join(filtros)} "
-           "ORDER BY indice_integridad IS NULL, indice_integridad, numero_procedimiento LIMIT :limite")
+           f"ORDER BY indice_integridad IS NULL, indice_integridad, {_orden_texto(engine, 'numero_procedimiento')} "
+           "LIMIT :limite")
     return _leer(engine, "onc_procesos", sql, params)
 
 
@@ -188,7 +198,7 @@ def leer_organismos(engine, ejercicio: str = None, minimo_procesos: int = 30) ->
 
 def leer_proveedores(engine, limite: int = 100) -> pd.DataFrame:
     sql = ("SELECT * FROM onc_proveedores ORDER BY ind_mercados_distintos IS NULL, ind_mercados_distintos, "
-           "rubros_por_proceso DESC, cuit LIMIT :limite")
+           f"rubros_por_proceso DESC, {_orden_texto(engine, 'cuit')} LIMIT :limite")
     return _leer(engine, "onc_proveedores", sql, {"limite": limite})
 
 
@@ -209,6 +219,7 @@ def leer_red(engine, saf: str = None, cuit: str = None, limite: int = 20) -> pd.
         params["cuit"] = str(cuit)
     donde = f"WHERE {' AND '.join(filtros)} " if filtros else ""
     sql = (f"SELECT * FROM onc_red {donde}"
-           "ORDER BY monto_ars IS NULL, monto_ars DESC, nro_saf, cuit LIMIT :limite")
+           f"ORDER BY monto_ars IS NULL, monto_ars DESC, {_orden_texto(engine, 'nro_saf')}, {_orden_texto(engine, 'cuit')} "
+           "LIMIT :limite")
     df = _leer(engine, "onc_red", sql, params)
     return df.reindex(columns=COLUMNAS_RED) if not df.empty else pd.DataFrame(columns=COLUMNAS_RED)

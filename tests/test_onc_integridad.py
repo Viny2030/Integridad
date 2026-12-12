@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from indicadores import onc_integridad as oi
+from indicadores import onc_validacion
 
 
 @pytest.mark.parametrize("tipo, apartado, esperado", [
@@ -258,3 +259,66 @@ def test_adjudicacion_sin_convocatoria_conserva_su_comprador():
     adj = pd.DataFrame([_adj("P1", "30-71443898-7", 1.0, saf="9"), _adj("X", "30-71443898-7", 1.0, saf="7")])
     out = oi._comprador_de_la_convocatoria(adj, conv)
     assert out["nro_saf"].tolist() == ["1", "7"]
+
+
+def test_monto_negativo_no_lleva_la_participacion_por_encima_del_100():
+    conv = pd.DataFrame([_conv(f"P{i}") for i in range(6)])
+    adj = pd.DataFrame([_adj(f"P{i}", "30-71443898-7", 100.0) for i in range(5)]
+                       + [_adj("P5", "30-71215475-2", -450.0)])
+    r = oi.calcular(conv, adj)
+    assert (r["procesos"]["ind_participacion_proveedor"].dropna() >= 0).all()
+    assert (r["red"]["pct_gasto_saf"].dropna() <= 100).all()
+
+
+def test_numero_de_proceso_repetido_no_tumba_el_calculo():
+    conv = pd.DataFrame([_conv("P1"), _conv("P1"), _conv("P2")])
+    r = oi.calcular(conv, pd.DataFrame([_adj("P1", "30-71443898-7", 10.0), _adj("P2", "30-71443898-7", 5.0)]))
+    assert len(r["procesos"]) == 3 and set(r["red"]["nro_saf"]) == {"1"}
+
+
+def test_proceso_sin_saf_no_desaparece_del_resumen():
+    conv = pd.DataFrame([_conv(f"P{i}") for i in range(3)] + [{**_conv("X"), "nro_saf": None, "saf": None}])
+    r = oi.calcular(conv, pd.DataFrame([_adj("X", "30-71443898-7", 10.0)]))
+    org = oi.resumen_por_organismo(r["procesos"], minimo_procesos=1)
+    assert org["procesos"].sum() == 4 and oi.SIN_DATO in org["nro_saf"].tolist()
+    assert r["calidad_datos"]["faltantes"]["convocatorias"]["nro_saf"]["pct_faltante"] == 25.0
+
+
+def test_procesos_fuera_del_calendario_de_feriados_se_informan():
+    p = pd.DataFrame({"fecha_publicacion": pd.to_datetime(["2015-12-01", "2020-01-02", None]),
+                      "fecha_apertura": pd.to_datetime(["2016-01-05", "2020-01-10", "2031-03-01"])})
+    assert oi.procesos_fuera_de_cobertura(p, {"desde": 2016, "hasta": 2027}) == {"procesos": 2, "anios": [2015, 2031]}
+
+
+def test_calidad_informa_peso_de_duplicadas_y_siguiente_orden_de_merito():
+    conv = pd.DataFrame([_conv("P1")])
+    adj = pd.DataFrame([_adj("P1", "30-71443898-7", 10.0), _adj("P1", "30-71443898-7", 10.0),
+                        _adj("P1", "30-71215475-2", 80.0, tipo="Siguiente Orden de Mérito")])
+    c = oi.calcular(conv, adj)["calidad_datos"]
+    assert c["duplicacion"]["adjudicaciones_filas_identicas_pct_monto_pesos"] == 10.0
+    assert c["siguiente_orden_de_merito"] == {**c["siguiente_orden_de_merito"], "filas": 1, "pct_monto_pesos": 80.0}
+
+
+def test_fecha_de_apertura_imposible_es_faltante_y_se_cuenta_en_calidad():
+    conv = pd.DataFrame([_conv("P1"), _conv("P2", ape="2099-12-31")])
+    adj = pd.DataFrame([_adj("P1", "30-71443898-7", 10.0)])
+    r = oi.calcular(conv, adj)
+    p = r["procesos"].set_index("numero_procedimiento")
+    assert pd.isna(p.loc["P2", "fecha_apertura"]) and pd.isna(p.loc["P2", "ind_plazo_publicacion"])
+    assert p.loc["P1", "dias_habiles_publicacion"] == 10
+    assert r["calidad_datos"]["atipicos"]["fechas_imposibles"]["fecha_apertura"] == 1
+    assert conv.loc[1, "fecha_apertura"] == pd.Timestamp("2099-12-31")  # no toca el DataFrame de entrada
+
+
+def test_fecha_imposible_tolera_hasta_un_anio_adelante():
+    hoy = pd.Timestamp("2026-12-12")
+    s = pd.Series(pd.to_datetime(["2027-06-01", "2027-12-13", None]))
+    assert onc_validacion.fecha_imposible(s, hoy).tolist() == [False, True, False]
+
+
+def test_apertura_mas_de_un_anio_despues_de_la_publicacion_es_faltante():
+    # error de año tipico: publicado 2025-03-02, apertura 2026-03-16 (un año de mas)
+    conv = pd.DataFrame([_conv("P1", pub="2025-03-02", ape="2026-03-16"), _conv("P2", pub="2025-03-02", ape="2025-12-20")])
+    assert onc_validacion.apertura_imposible(conv).tolist() == [True, False]
+    p = oi.calcular(conv, pd.DataFrame([_adj("P2", "30-71443898-7", 1.0, fecha="2026-01-10")]))["procesos"]
+    assert p["fecha_apertura"].isna().tolist() == [True, False]

@@ -1,4 +1,5 @@
 import json
+import os
 
 import pandas as pd
 import pytest
@@ -36,14 +37,23 @@ def _json(cliente, ruta):
     return json.loads(resp.get_data(as_text=True))
 
 
-def test_la_base_devuelve_lo_mismo_que_el_calculo_en_memoria(resultado, tmp_path, monkeypatch):
+# PostgreSQL (produccion) ordena los NULL al reves que SQLite y guarda los
+# booleanos con su tipo: la paridad se prueba contra los dos. Para correrlo:
+#   TEST_POSTGRES_URL=postgresql://usuario:clave@localhost:5432/base_de_prueba
+# La base tiene que ser descartable: publicar() reemplaza las tablas onc_.
+BASES = ["sqlite", pytest.param("postgres", marks=pytest.mark.skipif(
+    not os.getenv("TEST_POSTGRES_URL"), reason="sin TEST_POSTGRES_URL (base PostgreSQL descartable)"))]
+
+
+@pytest.mark.parametrize("base", BASES)
+def test_la_base_devuelve_lo_mismo_que_el_calculo_en_memoria(resultado, tmp_path, monkeypatch, base):
     cliente = main.app.test_client()
     monkeypatch.setattr(oi, "obtener_resultado", lambda: resultado)
 
     monkeypatch.delenv("DATABASE_URL", raising=False)
     en_memoria = {r: _json(cliente, r) for r in RUTAS}
 
-    url = f"sqlite:///{tmp_path / 'integridad.db'}"
+    url = os.environ["TEST_POSTGRES_URL"] if base == "postgres" else f"sqlite:///{tmp_path / 'integridad.db'}"
     filas = almacen.publicar(resultado, almacen.motor(url))
     assert filas["onc_procesos"] == len(resultado["procesos"])
     monkeypatch.setenv("DATABASE_URL", url)
@@ -93,3 +103,21 @@ def test_red_une_cada_saf_con_sus_proveedores(resultado):
     prov = next(n for n in grafo["nodos"] if n["id"] == "p:30714438987")
     assert prov["grado"] == 2 and prov["procesos"] == 10
     assert oi.aristas_red(red, saf="2")["cuit"].tolist() == ["30714438987"]
+
+
+@pytest.mark.parametrize("base", BASES)
+def test_empates_se_ordenan_igual_que_en_memoria_aunque_la_base_ignore_la_puntuacion(tmp_path, monkeypatch, base):
+    # mismo indice: decide numero_procedimiento. Con collation en_US.utf8
+    # PostgreSQL ponia "160-0001-CDI24" antes que "16-0007-CDI24"
+    numeros = ["16-0010-CDI24", "160-0001-CDI24", "16-0007-CDI24", "1-0002-CDI24"]
+    res = oi.calcular(pd.DataFrame([_conv(n) for n in numeros]),
+                      pd.DataFrame([_adj(n, "30-71443898-7", 10.0) for n in numeros]))
+    cliente = main.app.test_client()
+    monkeypatch.setattr(oi, "obtener_resultado", lambda: res)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    ruta = "/api/onc/procesos?minimo_indicadores=0"
+    en_memoria = [f["numero_procedimiento"] for f in _json(cliente, ruta)]
+    url = os.environ["TEST_POSTGRES_URL"] if base == "postgres" else f"sqlite:///{tmp_path / 'i.db'}"
+    almacen.publicar(res, almacen.motor(url))
+    monkeypatch.setenv("DATABASE_URL", url)
+    assert [f["numero_procedimiento"] for f in _json(cliente, ruta)] == en_memoria == sorted(numeros)

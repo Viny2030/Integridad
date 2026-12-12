@@ -83,9 +83,28 @@ def _numero(serie: pd.Series) -> pd.Series:
     return pd.to_numeric(serie, errors="coerce")
 
 
+class EsquemaCambiado(ValueError):
+    """El CSV de la ONC ya no trae alguna de las columnas que usa el calculo."""
+
+
+def columnas_faltantes(encabezado, columnas: dict) -> list:
+    return [c for c in columnas if c not in set(encabezado)]
+
+
+def _leer_csv(ruta: str, columnas: dict) -> pd.DataFrame:
+    """read_csv con usecols tiraba un ValueError de pandas poco claro si la ONC
+    renombraba una columna; aca se dice cual falta y que columnas hay."""
+    encabezado = pd.read_csv(ruta, sep=";", encoding="utf-8-sig", nrows=0).columns
+    faltan = columnas_faltantes(encabezado, columnas)
+    if faltan:
+        raise EsquemaCambiado(f"{os.path.basename(ruta)}: la ONC cambio el formato, faltan las columnas {faltan}. "
+                              f"Columnas presentes: {list(encabezado)}")
+    return pd.read_csv(ruta, sep=";", encoding="utf-8-sig", dtype=str,
+                       usecols=list(columnas)).rename(columns=columnas)
+
+
 def leer_convocatorias(ruta: str) -> pd.DataFrame:
-    df = pd.read_csv(ruta, sep=";", encoding="utf-8-sig", dtype=str,
-                     usecols=list(COLUMNAS_CONVOCATORIAS)).rename(columns=COLUMNAS_CONVOCATORIAS)
+    df = _leer_csv(ruta, COLUMNAS_CONVOCATORIAS)
     df["fecha_publicacion"] = _fecha(df["fecha_publicacion"])
     df["fecha_apertura"] = _fecha(df["fecha_apertura"])
     df["monto_estimado"] = _numero(df["monto_estimado"])
@@ -93,8 +112,7 @@ def leer_convocatorias(ruta: str) -> pd.DataFrame:
 
 
 def leer_adjudicaciones(ruta: str) -> pd.DataFrame:
-    df = pd.read_csv(ruta, sep=";", encoding="utf-8-sig", dtype=str,
-                     usecols=list(COLUMNAS_ADJUDICACIONES)).rename(columns=COLUMNAS_ADJUDICACIONES)
+    df = _leer_csv(ruta, COLUMNAS_ADJUDICACIONES)
     df["fecha_adjudicacion"] = _fecha(df["fecha_adjudicacion"])
     df["monto"] = _numero(df["monto"])
     df["cuit"] = df["cuit"].str.strip()

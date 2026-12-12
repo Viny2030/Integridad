@@ -35,6 +35,35 @@ VARIABLES_ADJUDICACIONES = ["numero_procedimiento", "nro_saf", "nro_uoc", "ejerc
                             "rubros", "cuit", "proveedor", "tipo_documento", "monto", "moneda"]
 
 
+ANIOS_FUTURO_MAXIMO = 1  # fecha mas de 1 anio despues del calculo = imposible
+COLUMNAS_FECHA = {"convocatorias": ["fecha_publicacion", "fecha_apertura"], "adjudicaciones": ["fecha_adjudicacion"]}
+
+
+def fecha_imposible(serie: pd.Series, hoy: pd.Timestamp = None) -> pd.Series:
+    """True en fechas posteriores a hoy + ANIOS_FUTURO_MAXIMO. COMPR.AR trae
+    aperturas en 2050, 2070, 2099-12-31 y hasta 3015 (23 procesos, medido
+    2026-12-12): rellenos o errores de tipeo, como el 1/1/1900 que ya se
+    descarta al leer. Sin tratarlas, el plazo de publicacion salia de miles
+    de dias habiles y el indicador 4 daba 100 (sin señal) a un plazo que en
+    realidad se desconoce."""
+    hoy = hoy if hoy is not None else pd.Timestamp.today().normalize()
+    return serie > hoy + pd.DateOffset(years=ANIOS_FUTURO_MAXIMO)
+
+
+DIAS_PUBLICACION_MAXIMO = 365
+
+
+def apertura_imposible(conv: pd.DataFrame, hoy: pd.Timestamp = None) -> pd.Series:
+    """Apertura mas de DIAS_PUBLICACION_MAXIMO despues de la publicacion (o
+    fecha imposible en si). Criterio relativo al proceso, estable en el
+    tiempo: un tope fijo contra "hoy" dejaria de marcar 2027-12-28 en cuanto
+    pase un año. Medido 2026-12-12: 35 procesos, todos con forma de error de
+    año (375 dias = un año de mas; ~1100 = tres; 2050, 2099, 3015); ningun
+    plazo de publicacion real de un año sale del Decreto 1030/2016."""
+    plazo = (conv["fecha_apertura"] - conv["fecha_publicacion"]).dt.days
+    return (plazo > DIAS_PUBLICACION_MAXIMO) | fecha_imposible(conv["fecha_apertura"], hoy)
+
+
 def _pct(parte: int, total: int) -> float:
     return round(parte / total * 100, 2) if total else 0.0
 
@@ -67,8 +96,17 @@ def calidad_datos(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
     primera = adj_compras.groupby("numero_procedimiento")["fecha_adjudicacion"].min()
     adj_antes = compras["numero_procedimiento"].map(primera) < compras["fecha_apertura"]
 
-    duplicadas = int(adj_compras.duplicated().sum())
+    filas_duplicadas = adj_compras.duplicated()
+    duplicadas = int(filas_duplicadas.sum())
     sin_conv = int((~adj_compras["numero_procedimiento"].isin(conv["numero_procedimiento"])).sum())
+    # peso en el monto: lo que se suma de mas si las filas son errores
+    pesos = adj_compras["moneda"] == "Peso Argentino"
+    total_pesos = float(adj_compras.loc[pesos, "monto"].sum())
+
+    def _pct_monto(filas: pd.Series) -> float:
+        return round(float(adj_compras.loc[filas & pesos, "monto"].sum()) / total_pesos * 100, 4) if total_pesos else 0.0
+
+    som = adj_compras["tipo_documento"].fillna("").str.startswith("Siguiente Orden")
 
     return {
         "criterio": "D2.2 seccion 5.2.3 y Apendice 2 (tipos de error comunes). Faltantes aceptables: "
@@ -82,9 +120,18 @@ def calidad_datos(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
         },
         "duplicacion": {
             "adjudicaciones_filas_identicas": duplicadas,
+            "adjudicaciones_filas_identicas_pct_monto_pesos": _pct_monto(filas_duplicadas),
             "convocatorias_numero_repetido": int(compras["numero_procedimiento"].duplicated().sum()),
             "tratamiento": "se informan pero no se descartan: el CSV no trae un id de linea y dos solicitudes "
-                           "de provision identicas el mismo dia pueden ser legitimas",
+                           "de provision identicas el mismo dia pueden ser legitimas (medido 2026-12-12: son "
+                           "filas SPR de licitaciones con decenas o cientos de renglones, 0,02% del monto)",
+        },
+        "siguiente_orden_de_merito": {
+            "filas": int(som.sum()),
+            "pct_monto_pesos": _pct_monto(som),
+            "tratamiento": "se suman como cualquier adjudicacion. Es la adjudicacion al oferente siguiente "
+                           "cuando el primero no cumple o desiste (84% va a otro CUIT): si la original no se "
+                           "ejecuto, su monto queda contado dos veces; el CSV no dice si se rescindio",
         },
         "contradiccion": {
             "apertura_antes_de_publicacion": int(apertura_antes.sum()),
@@ -103,7 +150,19 @@ def calidad_datos(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
         "atipicos": {
             "adjudicaciones_monto_no_positivo": int((adj_compras["monto"] <= 0).sum()),
             "convocatorias_monto_estimado_no_positivo": int((compras["monto_estimado"] <= 0).sum()),
-            "tratamiento": "Benford ignora montos no positivos; la participacion los suma tal cual",
+            "fechas_imposibles": {
+                "fecha_publicacion": int(fecha_imposible(compras["fecha_publicacion"]).sum()),
+                "fecha_apertura": int(apertura_imposible(compras).sum()),
+                "fecha_adjudicacion": int(fecha_imposible(adj_compras["fecha_adjudicacion"]).sum()),
+            },
+            "fechas_imposibles_tratamiento": f"apertura mas de {DIAS_PUBLICACION_MAXIMO} dias despues de la "
+                                             f"publicacion, o cualquier fecha posterior a hoy + {ANIOS_FUTURO_MAXIMO} "
+                                             "anio: se tratan como faltantes (el plazo que dependia de ellas queda "
+                                             "sin calcular)",
+            "adjudicaciones_monto_negativo": int((adj_compras["monto"] < 0).sum()),
+            "tratamiento": "Benford ignora montos no positivos; la participacion y los montos en pesos suman "
+                           "los ceros y descartan los negativos (con uno negativo la participacion de un "
+                           "proveedor podia superar el 100% y el indicador 8 dar menos de 0)",
         },
         "integridad_referencial": {
             "adjudicaciones_sin_convocatoria": sin_conv,

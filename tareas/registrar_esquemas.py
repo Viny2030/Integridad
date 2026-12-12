@@ -90,8 +90,19 @@ def _primera_linea(url: str, timeout: int = 60) -> str:
     return datos.split(b"\n", 1)[0].decode("utf-8-sig").strip()
 
 
+_COLUMNAS_ONC = {"convocatorias": onc_comprar.COLUMNAS_CONVOCATORIAS,
+                 "adjudicaciones": onc_comprar.COLUMNAS_ADJUDICACIONES}
+
+
 def esquema_onc() -> dict:
-    return {nombre: _primera_linea(url).split(";") for nombre, url in sorted(onc_comprar.URLS.items())}
+    """Encabezados de los CSV. Si falta una columna que usa el calculo, falla:
+    el registro queda ok=False con el detalle, en vez de enterarse recien
+    cuando publicar_onc no puede leer el CSV."""
+    detalle = {nombre: _primera_linea(url).split(";") for nombre, url in sorted(onc_comprar.URLS.items())}
+    faltan = {n: f for n, cab in detalle.items() if (f := onc_comprar.columnas_faltantes(cab, _COLUMNAS_ONC[n]))}
+    if faltan:
+        raise onc_comprar.EsquemaCambiado(f"faltan columnas que usa el calculo: {faltan}")
+    return detalle
 
 
 def esquema_bcra() -> dict:
