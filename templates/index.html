@@ -244,6 +244,45 @@ GET /api/onc/metodologia · /api/onc/calidad · /api/onc/validacion · /api/acce
           <li><strong>MAD</strong>: desvío absoluto medio respecto de la ley de Benford (criterio de Nigrini).</li>
           <li><strong>Colinealidad</strong>: dos indicadores tan correlacionados (|r| ≥ 0,9) que miden lo mismo.</li>
         </ul>
+
+        <h3>9. Acerca de</h3>
+        <h4>¿Qué es integridad.?</h4>
+        <p>Un monitor de riesgo de integridad en las compras públicas nacionales. Aplica la metodología del
+          proyecto europeo <a href="https://imonitor.govtransparency.eu/" target="_blank" rel="noopener">iMonitor</a>
+          —la misma que usa <a href="https://opentender.eu/" target="_blank" rel="noopener">opentender.eu</a>— a los
+          datos abiertos de COMPR.AR que publica la Oficina Nacional de Contrataciones.</p>
+        <h4>Cómo leer los puntajes</h4>
+        <ul>
+          <li>Cada indicador vale <span class="score verde">100</span> sin señal,
+            <span class="score ambar">50</span> con señal leve y <span class="score rojo">0</span> con señal de
+            riesgo. Algunos tienen valores intermedios (ver <a href="#metodologia">Metodología</a>).</li>
+          <li>El <strong>índice de integridad</strong> es el promedio simple de los indicadores que se pudieron
+            calcular para ese proceso.</li>
+          <li>De los 11 indicadores de D2.2 se calculan 6: COMPR.AR no publica la cantidad de ofertas ni el
+            domicilio de los proveedores.</li>
+          <li>Un puntaje bajo es un punto de partida para revisar a mano, no una acusación. iMonitor propone
+            seguir con un análisis de escritorio (perfil de la empresa, documentos) y, si corresponde, un
+            monitoreo de la ejecución del contrato.</li>
+        </ul>
+        <h4>Relación con los otros sitios del ecosistema</h4>
+        <ul>
+          <li><a href="https://contratos.ecosistematransparencia.com.ar" target="_blank" rel="noopener">contratos.</a>
+            — adjudicaciones publicadas en el Boletín Oficial.</li>
+          <li><a href="https://comprar.ecosistematransparencia.com.ar" target="_blank" rel="noopener">comprar.</a>
+            — llamados y adjudicaciones de BORA, COMPR.AR y pagos de la TGN, día por día.</li>
+          <li><a href="https://decla.ecosistematransparencia.com.ar" target="_blank" rel="noopener">decla</a>
+            — declaraciones juradas patrimoniales.</li>
+          <li><a href="https://monitor.ecosistematransparencia.com.ar" target="_blank" rel="noopener">monitor.</a>
+            — índice de riesgo institucional.</li>
+        </ul>
+        <h4>Datos abiertos</h4>
+        <p>Todo lo que muestra este sitio sale de su API pública en JSON: <code>/api/onc/resumen</code>,
+          <code>/api/onc/procesos</code>, <code>/api/onc/organismos</code>, <code>/api/onc/proveedores</code>,
+          <code>/api/onc/benford</code>, <code>/api/onc/red</code>, <code>/api/onc/metodologia</code>, <code>/api/onc/calidad</code>,
+          <code>/api/onc/validacion</code> y <code>/api/accesibilidad</code>.</p>
+        <h4>Aviso</h4>
+        <p>Los indicadores son aproximaciones estadísticas del riesgo de corrupción. No constituyen prueba de
+          ninguna irregularidad ni imputan conductas a personas u organismos.</p>
       </div>
 
       <div class="prosa manual" lang="en" data-lang-en hidden>
@@ -341,6 +380,45 @@ GET /api/onc/metodologia · /api/onc/calidad · /api/onc/validacion · /api/acce
           <li><strong>Collinearity</strong>: two indicators so correlated (|r| ≥ 0.9) that they measure the same
             thing.</li>
         </ul>
+
+        <h3>9. About</h3>
+        <h4>What is integridad.?</h4>
+        <p>An integrity-risk monitor for national public procurement. It applies the methodology of the European
+          <a href="https://imonitor.govtransparency.eu/" target="_blank" rel="noopener">iMonitor</a> project
+          —the same one used by <a href="https://opentender.eu/" target="_blank" rel="noopener">opentender.eu</a>— to
+          the COMPR.AR open data published by the National Procurement Office (ONC).</p>
+        <h4>Reading the scores</h4>
+        <ul>
+          <li>Each indicator scores <span class="score verde">100</span> with no signal,
+            <span class="score ambar">50</span> with a mild signal and <span class="score rojo">0</span> with a
+            risk signal. Some take intermediate values (see <a href="#metodologia">Metodología</a>).</li>
+          <li>The <strong>integrity index</strong> is the simple average of the indicators that could be computed
+            for that process.</li>
+          <li>Of the 11 D2.2 indicators, 6 are computed: COMPR.AR does not publish the number of bids or supplier
+            addresses.</li>
+          <li>A low score is a starting point for manual review, not an accusation. iMonitor recommends following
+            up with desk research (company profile, documents) and, where relevant, monitoring of contract
+            execution.</li>
+        </ul>
+        <h4>Related sites in the ecosystem</h4>
+        <ul>
+          <li><a href="https://contratos.ecosistematransparencia.com.ar" target="_blank" rel="noopener">contratos.</a>
+            — contract awards published in the Official Gazette (<em>Boletín Oficial</em>).</li>
+          <li><a href="https://comprar.ecosistematransparencia.com.ar" target="_blank" rel="noopener">comprar.</a>
+            — calls for tender and awards from BORA and COMPR.AR, and Treasury (TGN) payments, day by day.</li>
+          <li><a href="https://decla.ecosistematransparencia.com.ar" target="_blank" rel="noopener">decla</a>
+            — public officials' asset declarations.</li>
+          <li><a href="https://monitor.ecosistematransparencia.com.ar" target="_blank" rel="noopener">monitor.</a>
+            — institutional risk index.</li>
+        </ul>
+        <h4>Open data</h4>
+        <p>Everything this site shows comes from its public JSON API: <code>/api/onc/resumen</code>,
+          <code>/api/onc/procesos</code>, <code>/api/onc/organismos</code>, <code>/api/onc/proveedores</code>,
+          <code>/api/onc/benford</code>, <code>/api/onc/red</code>, <code>/api/onc/metodologia</code>, <code>/api/onc/calidad</code>,
+          <code>/api/onc/validacion</code> and <code>/api/accesibilidad</code>.</p>
+        <h4>Disclaimer</h4>
+        <p>The indicators are statistical approximations of corruption risk. They are not evidence of any
+          irregularity and do not attribute misconduct to any person or agency.</p>
       </div>
     </section>
 
