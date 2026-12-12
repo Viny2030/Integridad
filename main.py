@@ -2,10 +2,16 @@ import math
 import os
 
 import pandas as pd
+from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 from flask.json.provider import DefaultJSONProvider
 
-from fuentes.contratos_api import obtener_contratos
+# explicito y primero: antes .env se cargaba solo como efecto de importar
+# fuentes/contratos_api.py, y cualquier cambio en el orden de imports dejaba
+# DATABASE_URL u ONC_CACHE_DIAS sin leer
+load_dotenv()
+
+from fuentes.contratos_api import obtener_contratos  # noqa: E402
 from fuentes.normalizar import reporte_fusiones
 from indicadores.perfiles import perfil_por_organismo, perfil_por_proveedor
 from indicadores.calidad_datos import auditar_calidad
@@ -126,31 +132,39 @@ def api_confiabilidad():
 def api_accesibilidad():
     return jsonify(ficha_accesibilidad())
 
+# Cada dia de ventana es un request HTTP al servicio comprar. (un snapshot por
+# dia, en serie): sin tope, ?dias=100000 recorria todo el historico.
+MAXIMO_DIAS = 90
+MAXIMO_VENTANA_LLAMADO_EXTRA = 120
+
+
+def _entero_acotado(nombre: str, default: int, maximo: int) -> int:
+    return max(0, min(request.args.get(nombre, default=default, type=int), maximo))
+
+
+def _ventanas() -> dict:
+    # el cruce es sensible a la ventana (el llamado es siempre anterior a la
+    # adjudicacion), ver docstring de indicadores/llamado_publicado.py
+    return {"dias": _entero_acotado("dias", 30, MAXIMO_DIAS),
+            "ventana_llamado_extra": _entero_acotado("ventana_llamado_extra", 60, MAXIMO_VENTANA_LLAMADO_EXTRA)}
+
+
 @app.route("/api/red_flags/llamado_publicado")
 def api_llamado_publicado():
-    # dias/ventana_llamado_extra parametrizables: el cruce es sensible a la
-    # ventana (el llamado es siempre anterior a la adjudicacion), ver docstring
-    # de indicadores/llamado_publicado.py.
-    dias = request.args.get("dias", default=30, type=int)
-    ventana_llamado_extra = request.args.get("ventana_llamado_extra", default=60, type=int)
-    tabla = tabla_llamado_publicado(dias=dias, ventana_llamado_extra=ventana_llamado_extra)
-    return jsonify(tabla.to_dict(orient="records"))
+    return jsonify(tabla_llamado_publicado(**_ventanas()).to_dict(orient="records"))
 
 @app.route("/api/red_flags/llamado_publicado/organismo")
 def api_llamado_publicado_organismo():
-    dias = request.args.get("dias", default=30, type=int)
-    ventana_llamado_extra = request.args.get("ventana_llamado_extra", default=60, type=int)
-    resumen = resumen_llamado_publicado_por_organismo(dias=dias, ventana_llamado_extra=ventana_llamado_extra)
-    return jsonify(resumen.to_dict(orient="records"))
+    return jsonify(resumen_llamado_publicado_por_organismo(**_ventanas()).to_dict(orient="records"))
 
 @app.route("/api/ejecucion")
 def api_ejecucion():
-    dias = request.args.get("dias", default=30, type=int)
+    dias = _entero_acotado("dias", 30, MAXIMO_DIAS)
     return jsonify(tabla_ejecucion(dias=dias).to_dict(orient="records"))
 
 @app.route("/api/ejecucion/organismo")
 def api_ejecucion_organismo():
-    dias = request.args.get("dias", default=30, type=int)
+    dias = _entero_acotado("dias", 30, MAXIMO_DIAS)
     return jsonify(resumen_ejecucion_por_organismo(dias=dias).to_dict(orient="records"))
 
 def _registros(df: pd.DataFrame) -> list:

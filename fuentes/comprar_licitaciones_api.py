@@ -19,6 +19,7 @@ Como no hay un endpoint de historico (solo snapshots por dia via ?fecha=),
 armar una serie de varios dias implica pedir un dia a la vez y concatenar.
 """
 import os
+import time
 
 import pandas as pd
 import requests
@@ -61,10 +62,31 @@ def _ultimos_dias(dias: int) -> list:
     return obtener_dias_disponibles()[-dias:]
 
 
+# Snapshots por fecha cacheados en memoria: cada request a llamado_publicado
+# o ejecucion pedia 30-90 snapshots en serie, y dos endpoints de la misma
+# seccion los volvian a pedir. TTL corto porque el snapshot del dia en curso
+# puede seguir cambiando; tope de entradas para acotar la memoria.
+SNAPSHOT_TTL_SEGUNDOS = 3600
+SNAPSHOT_MAXIMO_ENTRADAS = 250
+_snapshots = {}
+
+
+def _datos_dia_cacheado(fecha: str) -> dict:
+    ahora = time.monotonic()
+    guardado = _snapshots.get(fecha)
+    if guardado and ahora - guardado[0] < SNAPSHOT_TTL_SEGUNDOS:
+        return guardado[1]
+    datos = obtener_datos_dia(fecha)
+    if len(_snapshots) >= SNAPSHOT_MAXIMO_ENTRADAS:
+        _snapshots.pop(min(_snapshots, key=lambda f: _snapshots[f][0]))  # el mas viejo
+    _snapshots[fecha] = (ahora, datos)
+    return datos
+
+
 def _concatenar_clave(dias: list, clave: str) -> pd.DataFrame:
     filas = []
     for fecha in dias:
-        datos = obtener_datos_dia(fecha)
+        datos = _datos_dia_cacheado(fecha)
         for fila in datos.get(clave, []) or []:
             fila = dict(fila)
             fila.setdefault("fecha_snapshot", datos.get("fecha", fecha))

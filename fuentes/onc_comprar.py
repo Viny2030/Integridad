@@ -16,6 +16,7 @@ Los CSV se descargan a data/raw/onc/ (ignorado por git) y se reusan
 ONC_CACHE_DIAS dias; la ONC declara actualizacion semestral.
 """
 import os
+import threading
 import time
 
 import pandas as pd
@@ -28,6 +29,9 @@ URLS = {
 }
 DIR_RAW = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "raw", "onc")
 ONC_CACHE_DIAS = int(os.getenv("ONC_CACHE_DIAS", "7"))
+REINTENTO_DESCARGA_SEGUNDOS = 3600  # tras un fallo, no reintentar en cada request
+_ultimo_fallo = {}
+_lock_descarga = threading.Lock()
 _HEADERS = {"User-Agent": "Mozilla/5.0 integridad.ecosistematransparencia.com.ar"}
 
 COLUMNAS_CONVOCATORIAS = {
@@ -97,18 +101,45 @@ def leer_adjudicaciones(ruta: str) -> pd.DataFrame:
     return df
 
 
-def _ruta_local(nombre: str, forzar_descarga: bool = False) -> str:
-    ruta = os.path.join(DIR_RAW, f"{nombre}.csv")
-    vigente = os.path.exists(ruta) and (time.time() - os.path.getmtime(ruta)) < ONC_CACHE_DIAS * 86400
-    if forzar_descarga or not vigente:
-        os.makedirs(DIR_RAW, exist_ok=True)
-        temporal = ruta + ".descargando"
+def _descargar(nombre: str, ruta: str) -> None:
+    os.makedirs(DIR_RAW, exist_ok=True)
+    temporal = ruta + ".descargando"
+    try:
         with requests.get(URLS[nombre], headers=_HEADERS, timeout=120, stream=True) as resp:
             resp.raise_for_status()
             with open(temporal, "wb") as f:
                 for bloque in resp.iter_content(chunk_size=1 << 20):
                     f.write(bloque)
         os.replace(temporal, ruta)  # un corte a mitad no deja un CSV truncado como valido
+    finally:
+        if os.path.exists(temporal):
+            os.remove(temporal)
+
+
+def _ruta_local(nombre: str, forzar_descarga: bool = False) -> str:
+    """CSV local de la ONC, descargado de nuevo si tiene mas de ONC_CACHE_DIAS.
+
+    Si la descarga falla y hay un CSV local, se sigue con ese (la ONC
+    actualiza cada seis meses: unos dias de atraso no cambian el calculo) y no
+    se reintenta hasta pasados REINTENTO_DESCARGA_SEGUNDOS; antes cada request
+    del sitio volvia a intentar bajar 140 MB y, si datos.gob.ar no respondia,
+    devolvia 500 aunque el CSV estuviera. Con forzar_descarga (tareas/
+    publicar_onc.py --forzar-descarga) un fallo si corta: se pidio un dato nuevo."""
+    ruta = os.path.join(DIR_RAW, f"{nombre}.csv")
+    with _lock_descarga:  # dos requests a la vez escribian el mismo .descargando
+        existe = os.path.exists(ruta)
+        vigente = existe and (time.time() - os.path.getmtime(ruta)) < ONC_CACHE_DIAS * 86400
+        en_espera = time.time() - _ultimo_fallo.get(nombre, 0) < REINTENTO_DESCARGA_SEGUNDOS
+        if forzar_descarga or not (vigente or (existe and en_espera)):
+            try:
+                _descargar(nombre, ruta)
+                _ultimo_fallo.pop(nombre, None)
+            except requests.RequestException as e:
+                if forzar_descarga or not existe:
+                    raise
+                _ultimo_fallo[nombre] = time.time()
+                print(f"AVISO: no se pudo actualizar {nombre}.csv de la ONC ({type(e).__name__}); "
+                      f"se usa el CSV local del {time.strftime('%Y-%m-%d', time.localtime(os.path.getmtime(ruta)))}")
     return ruta
 
 

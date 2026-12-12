@@ -25,6 +25,8 @@ feriado nacional (calendario en data/referencia/feriados_nacionales.csv, ver
 fuentes/feriados.py). No se restan los dias no laborables optativos (Jueves
 Santo) ni los asuetos administrativos puntuales.
 """
+import threading
+
 import numpy as np
 import pandas as pd
 
@@ -236,8 +238,9 @@ def _participacion_proveedor(adj: pd.DataFrame) -> pd.DataFrame:
     Puntaje continuo 100*(1 - participacion), como en la tabla 2. Sobre
     monto_ars (otras monedas convertidas al tipo de cambio BCRA de la fecha de
     adjudicacion; las que no se pudieron convertir quedan fuera) y solo
-    compradores con al menos MINIMO_ADJUDICACIONES_COMPRADOR adjudicaciones
-    en el ejercicio."""
+    compradores con al menos MINIMO_ADJUDICACIONES_COMPRADOR filas de
+    Adjudicaciones.csv con monto en pesos y CUIT en el ejercicio (filas, no
+    procesos: cuentan tambien SPR, ampliaciones y prorrogas)."""
     ars = adj[adj["monto_ars"].notna() & adj["cuit_clave"].notna()]
     claves = ["comprador", "ejercicio"]
     por_prov = ars.groupby(claves + ["cuit_clave"])["monto_ars"].sum().rename("monto_proveedor").reset_index()
@@ -271,6 +274,31 @@ def _mercados_distintos(adj: pd.DataFrame) -> tuple:
                                                CUANTILES_MERCADOS_DISTINTOS, "superior")
     prov["ind_mercados_distintos"] = puntaje
     return prov, umbrales.get("todos", {})
+
+
+def _nombre_mas_frecuente(serie: pd.Series):
+    """Nombre mas frecuente; empates por orden alfabetico (resultado estable
+    entre corridas). None si no hay ninguno."""
+    conteo = serie.dropna().value_counts()
+    if conteo.empty:
+        return None
+    return min(conteo.index[conteo == conteo.max()])
+
+
+def _comprador_de_la_convocatoria(adj: pd.DataFrame, conv: pd.DataFrame) -> pd.DataFrame:
+    """SAF y UOC de cada adjudicacion tomados de la convocatoria de su proceso.
+    En COMPR.AR 6.604 filas de 37 procesos traen en Adjudicaciones.csv otro
+    SAF|UOC que el de su convocatoria (medido 2026-12-12): el ind. 7 se
+    calculaba con uno y se asignaba al proceso con el otro, y el ind. 8 sumaba
+    el gasto en un comprador distinto del que muestra el sitio. El comprador
+    es quien llevo adelante el procedimiento: el de la convocatoria. Las
+    adjudicaciones sin convocatoria conservan el suyo."""
+    cols = [c for c in ("nro_saf", "saf", "nro_uoc") if c in adj.columns and c in conv.columns]
+    por_proceso = conv.drop_duplicates("numero_procedimiento").set_index("numero_procedimiento")
+    adj = adj.copy()
+    for c in cols:
+        adj[c] = adj["numero_procedimiento"].map(por_proceso[c]).fillna(adj[c])
+    return adj
 
 
 def _clave_cuit(cuit: pd.Series) -> pd.Series:
@@ -313,7 +341,7 @@ def calcular(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
     # le compra al Estado y contaminaba Benford, participacion y mercados.
     if "tipo_operacion" in adj.columns:
         adj = adj[adj["tipo_operacion"] == "Proceso de Compra"]
-    adj = _preparar_adjudicaciones(adj)
+    adj = _preparar_adjudicaciones(_comprador_de_la_convocatoria(adj, conv))
 
     # 3 tipo de procedimiento
     conv["ind_tipo_procedimiento"] = [puntaje_tipo_procedimiento(t, a)
@@ -426,10 +454,8 @@ def red_organismo_proveedor(conv: pd.DataFrame, adj: pd.DataFrame, prov: pd.Data
     red["pct_gasto_saf"] = (100 * red["monto_ars"] / total_saf.where(total_saf > 0)).round(2)
     red["pct_bandera_roja"] = (100 * red["procesos_bandera_roja"] / red["procesos"]).round(1)
     red = red.reset_index().rename(columns={"cuit_clave": "cuit"})
-    nombre_saf = procesos.groupby("nro_saf")["saf"].agg(lambda s: s.value_counts().index[0] if s.notna().any() else None)
-    red["saf"] = red["nro_saf"].map(nombre_saf)
-    nombre_prov = a.groupby("cuit_clave")["proveedor"].agg(
-        lambda s: s.value_counts().index[0] if s.notna().any() else None)
+    red["saf"] = red["nro_saf"].map(procesos.groupby("nro_saf")["saf"].agg(_nombre_mas_frecuente))
+    nombre_prov = a.groupby("cuit_clave")["proveedor"].agg(_nombre_mas_frecuente)
     red["proveedor"] = red["cuit"].map(nombre_prov)
     red["ind_mercados_distintos"] = red["cuit"].map(prov["ind_mercados_distintos"]) if len(prov) else None
     return ordenar_red(red[COLUMNAS_RED])
@@ -579,11 +605,15 @@ def resumen_por_organismo(procesos: pd.DataFrame, minimo_procesos: int = 30) -> 
     encabezaria el ranking (mismo criterio que concentracion/llamado_publicado)."""
     if procesos.empty:
         return pd.DataFrame()
-    g = procesos.groupby(["nro_saf", "saf"])
+    # Solo por nro_saf: 24 de 125 SAF de COMPR.AR cambian de nombre entre
+    # ejercicios (medido 2026-12-12) y agrupar tambien por "saf" partia el
+    # mismo organismo en varias filas del ranking. Nombre: el mas frecuente.
+    g = procesos.groupby("nro_saf")
     r = g[INDICADORES + ["indice_integridad"]].mean().round(1)
     r.insert(0, "procesos", g.size())
+    r.insert(0, "saf", g["saf"].agg(_nombre_mas_frecuente))
     r["pct_procesos_con_alguna_bandera_roja"] = (
-        bandera_roja(procesos).any(axis=1).groupby([procesos["nro_saf"], procesos["saf"]]).mean() * 100
+        bandera_roja(procesos).any(axis=1).groupby(procesos["nro_saf"]).mean() * 100
     ).round(1)
     r = r[r["procesos"] >= minimo_procesos]
     # stable: los empates quedan por SAF, asi filtrar antes o despues de ordenar
@@ -592,6 +622,10 @@ def resumen_por_organismo(procesos: pd.DataFrame, minimo_procesos: int = 30) -> 
 
 
 _cache_calculo = {}
+# Flask atiende en hilos y el sitio pide varios /api/onc/* a la vez: sin el
+# lock, cada request concurrente recalculaba todo (~12 s y varios GB) en
+# paralelo. Con el resultado en cache, tomar el lock cuesta milisegundos.
+_lock_calculo = threading.Lock()
 
 
 def obtener_resultado(forzar: bool = False) -> dict:
@@ -599,6 +633,11 @@ def obtener_resultado(forzar: bool = False) -> dict:
     recalcula solo si cambian los CSV locales de la ONC o del BCRA (o con
     forzar=True). Si el BCRA no responde y no hay cotizaciones en cache, se
     calcula igual solo con pesos y metodologia() lo informa."""
+    with _lock_calculo:
+        return _obtener_resultado(forzar)
+
+
+def _obtener_resultado(forzar: bool) -> dict:
     import os
     from fuentes import onc_comprar, bcra_cambio
     rutas = [onc_comprar._ruta_local(n) for n in ("convocatorias", "adjudicaciones")]

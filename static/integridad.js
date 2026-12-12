@@ -601,9 +601,12 @@ function dibujarRed(el, g, alClic) {
   el.appendChild(svg);
 }
 
-const red = { historial: [] };
+const red = { historial: [], pedido: 0 };
 async function cargarRed(params, titulo, empujar = true) {
   const el = $("#grafo-red");
+  // dos clics seguidos: si la respuesta del primero llega despues, no debe
+  // pisar el grafo del segundo
+  const pedido = ++red.pedido;
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v !== undefined && v !== null));
   if (empujar) red.historial.push({ params, titulo });
   const form = $("#form-red");
@@ -612,6 +615,7 @@ async function cargarRed(params, titulo, empujar = true) {
   cargando(el, MSG_PRIMER_CALCULO);
   try {
     const g = await api("/api/onc/red?" + q);
+    if (pedido !== red.pedido) return;
     const atras = red.historial.length > 1 ? `<button type="button" class="secundario" id="red-atras">← volver</button>` : "";
     el.innerHTML = `<div class="red-cabecera">${atras}<strong>${esc(titulo)}</strong>
       <span class="nota">${num(g.nodos.length)} nodos · ${num(g.aristas.length)} aristas</span></div><div class="red-lienzo"></div>`;
@@ -634,7 +638,7 @@ async function cargarRed(params, titulo, empujar = true) {
         { k: "indice_promedio", t: "Índice", cls: "num", f: (x) => score(x) },
       ], g.aristas)}</details>`);
     }
-  } catch (e) { error(el, e, () => cargarRed(params, titulo, false)); }
+  } catch (e) { if (pedido === red.pedido) error(el, e, () => cargarRed(params, titulo, false)); }
 }
 
 async function cargarEjemplosRed() {
@@ -698,7 +702,11 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#form-organismos").addEventListener("submit", (e) => { e.preventDefault(); cargarOrganismos(); });
   $("#form-red").addEventListener("submit", (e) => {
     e.preventDefault();
-    const f = e.target, saf = f.saf.value.trim(), cuit = f.cuit.value.replace(/\D/g, "");
+    // CUIT de 11 digitos: solo digitos, como la clave del servidor. Otros
+    // formatos (proveedores del exterior, documentos) quedan como vienen en
+    // COMPR.AR, guiones incluidos: se buscan tal cual se escribieron.
+    const f = e.target, crudo = f.cuit.value.trim(), digitos = crudo.replace(/\D/g, "");
+    const saf = f.saf.value.trim(), cuit = digitos.length === 11 ? digitos : crudo;
     red.historial = [];
     cargarRed({ saf, cuit, limit: f.limit.value },
       saf || cuit ? `Red ${saf ? "del SAF " + saf : ""}${saf && cuit ? " y " : ""}${cuit ? "del CUIT " + cuit : ""}`

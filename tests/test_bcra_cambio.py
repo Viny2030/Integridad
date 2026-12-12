@@ -125,3 +125,24 @@ def test_si_el_bcra_no_responde_y_no_hay_cache_falla(tmp_path, monkeypatch):
     monkeypatch.setattr(b, "descargar_cotizaciones", descargar)
     with pytest.raises(b.requests.ConnectionError):
         b.obtener_cotizaciones(["USD"])
+
+
+def test_tras_un_fallo_con_cache_vencido_no_reintenta_en_cada_llamada(tmp_path, monkeypatch):
+    monkeypatch.setattr(b, "DIR_RAW", str(tmp_path))
+    monkeypatch.setattr(b, "_ultimo_fallo", {})
+    pd.DataFrame({"fecha": [pd.Timestamp("2024-01-05")], "tipo_cambio": [812.2]}).to_csv(
+        tmp_path / "USD.csv", index=False)
+    monkeypatch.setattr(b, "BCRA_CACHE_DIAS", 0)
+    intentos = []
+
+    def descargar(codigo):
+        intentos.append(codigo)
+        raise b.requests.ConnectionError("caido")
+
+    monkeypatch.setattr(b, "descargar_cotizaciones", descargar)
+    b.obtener_cotizaciones(["USD"])
+    b.obtener_cotizaciones(["USD"])
+    assert intentos == ["USD"]
+    monkeypatch.setattr(b, "REINTENTO_DESCARGA_SEGUNDOS", 0)  # pasado el intervalo, reintenta
+    b.obtener_cotizaciones(["USD"])
+    assert intentos == ["USD", "USD"]

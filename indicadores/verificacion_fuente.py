@@ -42,6 +42,12 @@ def _verificar_fila(fila: pd.Series, timeout: int = 15) -> dict:
     }
     try:
         resp = requests.get(fila["link_bora"], headers=_HEADERS, timeout=timeout)
+        if resp.status_code == 429:
+            # BORA limita (Retry-After 600) tras ~20 requests: seguir solo
+            # alarga el bloqueo, que tambien frena tareas/recuperar_cuits
+            resultado["error"] = "BORA limito los pedidos (HTTP 429): muestra cortada"
+            resultado["limitado"] = True
+            return resultado
         resp.raise_for_status()
     except requests.RequestException as e:
         resultado["error"] = f"no se pudo descargar el aviso: {e}"
@@ -91,7 +97,11 @@ def auditar_muestra(n: int = 15, seed: int = None) -> pd.DataFrame:
     df = df.dropna(subset=["link_bora"])
     muestra = df.sample(n=min(n, len(df)), random_state=seed)
 
-    filas = [_verificar_fila(fila) for _, fila in muestra.iterrows()]
+    filas = []
+    for _, fila in muestra.iterrows():
+        filas.append(_verificar_fila(fila))
+        if filas[-1].get("limitado"):
+            break
     resultado = pd.DataFrame(filas)
     if resultado.empty:
         return resultado

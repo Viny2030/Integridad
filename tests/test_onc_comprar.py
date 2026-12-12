@@ -1,5 +1,7 @@
 import pandas as pd
+import pytest
 
+from fuentes import onc_comprar as oc
 from fuentes.onc_comprar import leer_adjudicaciones, leer_convocatorias
 
 # Encabezados exactos de los CSV de datos.gob.ar (2026-12)
@@ -51,3 +53,49 @@ def test_adjudicaciones_parsea_monto_y_limpia_cuit(tmp_path):
     assert fila["cuit"] == "30-68901181-7"
     assert fila["tipo_documento"] == "Original"
     assert fila["rubros"] == "SERV. PROFESIONAL Y COMERCIAL;"
+
+
+def _csv_vencido(tmp_path, monkeypatch, nombre="convocatorias"):
+    import os, time
+    ruta = tmp_path / f"{nombre}.csv"
+    ruta.write_text("viejo", encoding="utf-8")
+    viejo = time.time() - 30 * 86400
+    os.utime(ruta, (viejo, viejo))
+    monkeypatch.setattr(oc, "DIR_RAW", str(tmp_path))
+    monkeypatch.setattr(oc, "_ultimo_fallo", {})
+    return ruta
+
+
+def _requests_caido(monkeypatch):
+    intentos = []
+
+    def get(*a, **k):
+        intentos.append(a)
+        raise oc.requests.ConnectionError("caido")
+    monkeypatch.setattr(oc.requests, "get", get)
+    return intentos
+
+
+def test_csv_vencido_y_onc_caida_usa_el_csv_local_y_no_reintenta_en_cada_llamada(tmp_path, monkeypatch):
+    ruta = _csv_vencido(tmp_path, monkeypatch)
+    intentos = _requests_caido(monkeypatch)
+    assert oc._ruta_local("convocatorias") == str(ruta)
+    assert oc._ruta_local("convocatorias") == str(ruta)
+    assert len(intentos) == 1
+    assert ruta.read_text(encoding="utf-8") == "viejo"
+    assert not (tmp_path / "convocatorias.csv.descargando").exists()
+
+
+def test_forzar_descarga_con_onc_caida_falla(tmp_path, monkeypatch):
+    _csv_vencido(tmp_path, monkeypatch)
+    _requests_caido(monkeypatch)
+    with pytest.raises(oc.requests.ConnectionError):
+        oc._ruta_local("convocatorias", forzar_descarga=True)
+
+
+def test_sin_csv_local_y_onc_caida_falla(tmp_path, monkeypatch):
+    monkeypatch.setattr(oc, "DIR_RAW", str(tmp_path))
+    monkeypatch.setattr(oc, "_ultimo_fallo", {})
+    _requests_caido(monkeypatch)
+    with pytest.raises(oc.requests.ConnectionError):
+        oc._ruta_local("convocatorias")

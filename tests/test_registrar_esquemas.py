@@ -102,3 +102,12 @@ def test_esquema_onc_lee_solo_el_encabezado(monkeypatch):
     monkeypatch.setattr(re_.requests, "get", lambda url, **kw: Resp(url))
     assert re_.esquema_onc() == {"adjudicaciones": ["Número Procedimiento", "Nro SAF"],
                                  "convocatorias": ["Número Procedimiento", "Nro SAF"]}
+
+
+def test_main_sale_con_1_si_fallan_todas_las_fuentes(tmp_path, monkeypatch):
+    def caida():
+        raise RuntimeError("HTTP 503")
+    monkeypatch.setattr(re_, "FUENTES", {"a": caida, "b": caida})
+    assert re_.main(str(tmp_path / "r.jsonl")) == 1
+    monkeypatch.setattr(re_, "FUENTES", {"a": caida, "b": lambda: {"v": 1}})
+    assert re_.main(str(tmp_path / "r2.jsonl")) == 0

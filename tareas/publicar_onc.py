@@ -14,7 +14,14 @@ import argparse
 import sys
 import time
 
-from almacen import onc as almacen
+from dotenv import load_dotenv
+
+# Antes que cualquier os.getenv: DATABASE_URL (almacen) y ONC_CACHE_DIAS
+# (fuentes/onc_comprar.py, al importarse) se leian sin .env, porque
+# load_dotenv solo corria como efecto de importar fuentes/contratos_api.py.
+load_dotenv()
+
+from almacen import onc as almacen  # noqa: E402
 
 
 def main(forzar_descarga: bool = False) -> int:

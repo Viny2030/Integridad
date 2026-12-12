@@ -26,6 +26,7 @@ import hashlib
 import io
 import json
 import os
+import sys
 from datetime import date, timedelta
 
 import pandas as pd
@@ -131,8 +132,11 @@ def leer_registro(ruta: str = RUTA_REGISTRO) -> list:
         return [json.loads(linea) for linea in f if linea.strip()]
 
 
-def main(ruta: str = RUTA_REGISTRO) -> None:
+def main(ruta: str = RUTA_REGISTRO) -> int:
+    """Codigo de salida: 1 si se intento al menos una fuente y fallaron todas
+    (antes salia 0 siempre y el workflow quedaba en verde sin registrar nada)."""
     hoy = date.today().isoformat()
+    intentadas, ok = 0, 0
     ya_hoy = {r["fuente"] for r in leer_registro(ruta) if r["fecha"] == hoy and r["ok"]}
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     with open(ruta, "a", encoding="utf-8") as f:
@@ -147,7 +151,13 @@ def main(ruta: str = RUTA_REGISTRO) -> None:
                 fila = {"fecha": hoy, "fuente": fuente, "ok": False, "firma": None, "detalle": str(e)[:200]}
             f.write(json.dumps(fila, ensure_ascii=False, sort_keys=True) + "\n")
             print(f"{fuente}: ok={fila['ok']} firma={fila['firma']}")
+            intentadas += 1
+            ok += fila["ok"]
+    if intentadas and not ok:
+        print(f"ERROR: fallaron las {intentadas} fuentes intentadas")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -87,3 +87,18 @@ def test_auditar_muestra_descarta_filas_sin_link_y_calcula_coincide_todo(monkeyp
     assert sorted(r.index) == ["a", "b"]
     assert bool(r.loc["a", "coincide_todo"]) is True
     assert bool(r.loc["b", "coincide_todo"]) is False
+
+
+def test_auditar_muestra_corta_ante_el_429_de_bora(monkeypatch):
+    df = pd.DataFrame({"link_bora": [f"https://bora.example/{i}" for i in range(5)],
+                       "monto_limpio": [1.0] * 5, "proveedor_adjudicado": ["X"] * 5, "cuit_proveedor": [None] * 5})
+    monkeypatch.setattr(vf, "obtener_contratos", lambda: df)
+    pedidos = []
+
+    def get(url, **k):
+        pedidos.append(url)
+        return _Resp("", status=429)
+    monkeypatch.setattr(vf.requests, "get", get)
+    r = vf.auditar_muestra(n=5, seed=0)
+    assert len(pedidos) == 1 and len(r) == 1
+    assert "429" in r.loc[0, "error"]

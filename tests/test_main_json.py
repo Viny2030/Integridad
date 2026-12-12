@@ -65,3 +65,25 @@ def test_home_sirve_el_sitio_con_sus_estaticos():
     assert resp.status_code == 200 and "integridad." in html
     assert "/static/integridad.js" in html and "/static/integridad.css" in html
     assert cliente.get("/static/integridad.js").status_code == 200
+
+
+def test_dias_de_los_cruces_con_snapshots_esta_acotado(monkeypatch):
+    pedidos = {}
+    monkeypatch.setattr(main, "tabla_llamado_publicado",
+                        lambda **kw: pedidos.update(kw) or pd.DataFrame())
+    monkeypatch.setattr(main, "tabla_ejecucion", lambda dias: pedidos.update(ejec=dias) or pd.DataFrame())
+    cliente = main.app.test_client()
+    assert cliente.get("/api/red_flags/llamado_publicado?dias=100000&ventana_llamado_extra=99999").status_code == 200
+    assert pedidos == {"dias": main.MAXIMO_DIAS, "ventana_llamado_extra": main.MAXIMO_VENTANA_LLAMADO_EXTRA}
+    cliente.get("/api/ejecucion?dias=-5")
+    assert pedidos["ejec"] == 0
+
+
+def test_publicar_onc_carga_el_env_antes_de_leer_database_url(monkeypatch):
+    import importlib
+    import dotenv
+    import tareas.publicar_onc as p
+    llamadas = []
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *a, **k: llamadas.append(1))
+    importlib.reload(p)
+    assert llamadas == [1]

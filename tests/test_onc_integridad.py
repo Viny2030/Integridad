@@ -223,3 +223,38 @@ def test_resumen_general_cuenta_por_ejercicio_tramos_y_banderas():
 
 def test_resumen_general_vacio():
     assert oi.resumen_general(pd.DataFrame(columns=["ejercicio", "indice_integridad", *oi.INDICADORES]))["procesos"] == 0
+
+
+def test_resumen_por_organismo_no_parte_un_saf_que_cambio_de_nombre():
+    # mismo nro_saf con dos nombres (cambio entre ejercicios): una sola fila,
+    # con el nombre mas frecuente y el total de procesos
+    procesos = pd.DataFrame({"nro_saf": ["311"] * 40, "saf": ["Nombre viejo"] * 15 + ["Nombre nuevo"] * 25,
+                             **{c: [100.0] * 40 for c in oi.INDICADORES}, "indice_integridad": [100.0] * 40})
+    procesos.loc[:9, "ind_tipo_procedimiento"] = 0.0
+    r = oi.resumen_por_organismo(procesos, minimo_procesos=30)
+    assert r[["nro_saf", "saf", "procesos"]].values.tolist() == [["311", "Nombre nuevo", 40]]
+    assert r["pct_procesos_con_alguna_bandera_roja"].iloc[0] == 25.0
+
+
+def test_nombre_mas_frecuente_desempata_alfabeticamente():
+    assert oi._nombre_mas_frecuente(pd.Series(["B", "A", "B", "A", None])) == "A"
+    assert oi._nombre_mas_frecuente(pd.Series([None, None])) is None
+
+
+def test_adjudicacion_con_otro_saf_uoc_se_atribuye_al_comprador_de_la_convocatoria():
+    # la convocatoria es del SAF 1 / UOC 1; Adjudicaciones.csv trae SAF 9 / UOC 9
+    # 30 montos: suficientes para Benford (ind. 7). Antes se calculaba para el
+    # comprador 9|9 y se buscaba para el proceso con 1|1: quedaba sin valor.
+    conv = pd.DataFrame([_conv(f"P{i}") for i in range(30)])
+    adj = pd.DataFrame([_adj(f"P{i}", "30-71443898-7", float(100 + i), saf="9", uoc="9") for i in range(30)])
+    r = oi.calcular(conv, adj)
+    assert r["benford_compradores"]["comprador"].tolist() == ["1|1"]
+    assert r["procesos"]["ind_benford"].notna().all()
+    assert set(r["red"]["nro_saf"]) == {"1"}
+
+
+def test_adjudicacion_sin_convocatoria_conserva_su_comprador():
+    conv = pd.DataFrame([_conv("P1")])
+    adj = pd.DataFrame([_adj("P1", "30-71443898-7", 1.0, saf="9"), _adj("X", "30-71443898-7", 1.0, saf="7")])
+    out = oi._comprador_de_la_convocatoria(adj, conv)
+    assert out["nro_saf"].tolist() == ["1", "7"]

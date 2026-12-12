@@ -28,6 +28,8 @@ BCRA_CACHE_DIAS = int(os.getenv("BCRA_CACHE_DIAS", "7"))
 DIAS_MAXIMOS_SIN_COTIZACION = 7
 DESDE_DEFAULT = "2016-01-01"  # COMPR.AR arranca en 2016
 _LIMITE_PAGINA = 1000
+REINTENTO_DESCARGA_SEGUNDOS = 3600
+_ultimo_fallo = {}
 
 # Moneda tal como viene en Adjudicaciones.csv de la ONC -> codigo ISO del BCRA.
 # Una moneda que no este aca queda sin convertir (no se adivina el codigo).
@@ -76,17 +78,24 @@ def obtener_cotizaciones(codigos=None, forzar_descarga: bool = False) -> pd.Data
     partes = []
     for codigo in codigos:
         ruta = _ruta_cache(codigo)
-        vigente = os.path.exists(ruta) and (time.time() - os.path.getmtime(ruta)) < BCRA_CACHE_DIAS * 86400
-        if forzar_descarga or not vigente:
+        existe = os.path.exists(ruta)
+        vigente = existe and (time.time() - os.path.getmtime(ruta)) < BCRA_CACHE_DIAS * 86400
+        # tras un fallo con cache vencido no se reintenta hasta pasado
+        # REINTENTO_DESCARGA_SEGUNDOS: antes cada request volvia a pedir las 4
+        # monedas (timeout de 60 s cada pagina) y quedaba colgado minutos
+        en_espera = time.time() - _ultimo_fallo.get(codigo, 0) < REINTENTO_DESCARGA_SEGUNDOS
+        if forzar_descarga or not (vigente or (existe and en_espera)):
             try:
                 df = descargar_cotizaciones(codigo)
             except Exception:
                 # BCRA caido con un cache vencido a mano: mejor cotizaciones de
                 # hace unos dias (las fechas historicas no cambian) que perder la
-                # conversion de todas las monedas y reintentar en cada request.
-                if not os.path.exists(ruta):
+                # conversion de todas las monedas.
+                if not existe:
                     raise
+                _ultimo_fallo[codigo] = time.time()
             else:
+                _ultimo_fallo.pop(codigo, None)
                 os.makedirs(DIR_RAW, exist_ok=True)
                 df.to_csv(ruta + ".tmp", index=False)
                 os.replace(ruta + ".tmp", ruta)

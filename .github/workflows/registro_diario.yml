@@ -35,11 +35,15 @@ jobs:
 
       # BORA limita (429, Retry-After 600) despues de ~20 requests: pocas por dia
       # y espaciadas. Si limita, el script corta solo y lo pendiente sigue manana.
+      # !cancelled(): corren aunque registrar_esquemas falle (sale 1 si caen
+      # todas las fuentes), asi el job queda en rojo pero lo hecho se commitea
       - name: Recuperar CUIT desde BORA
+        if: ${{ !cancelled() }}
         run: python -m tareas.recuperar_cuits --max 15 --pausa 4
         continue-on-error: true
 
       - name: Commitear si hubo cambios
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
