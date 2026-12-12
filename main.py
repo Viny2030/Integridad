@@ -66,6 +66,13 @@ def home():
     return render_template("index.html")
 
 
+@app.route("/favicon.ico")
+def favicon():
+    # algunos navegadores piden /favicon.ico aunque el <link rel="icon"> apunte
+    # al SVG; sin esta ruta quedaba un 404 en consola
+    return app.send_static_file("favicon.svg")
+
+
 @app.route("/api/status")
 def api_status():
     # liviano: no dispara el calculo de COMPR.AR (sirve de healthcheck)

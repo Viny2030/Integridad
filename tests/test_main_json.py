@@ -67,6 +67,18 @@ def test_home_sirve_el_sitio_con_sus_estaticos():
     assert cliente.get("/static/integridad.js").status_code == 200
 
 
+def test_favicon_no_da_404():
+    # el navegador pide /favicon.ico por su cuenta; sin ruta quedaba un 404 en consola
+    cliente = main.app.test_client()
+    html = cliente.get("/").get_data(as_text=True)
+    assert 'rel="icon"' in html and "/static/favicon.svg" in html
+    for ruta in ("/favicon.ico", "/static/favicon.svg"):
+        resp = cliente.get(ruta)
+        assert resp.status_code == 200, ruta
+        assert resp.mimetype == "image/svg+xml", ruta
+        assert resp.get_data(as_text=True).lstrip().startswith("<svg")
+
+
 def test_dias_de_los_cruces_con_snapshots_esta_acotado(monkeypatch):
     pedidos = {}
     monkeypatch.setattr(main, "tabla_llamado_publicado",
