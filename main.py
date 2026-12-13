@@ -23,6 +23,7 @@ from indicadores.verificacion_fuente import auditar_muestra
 from indicadores.confiabilidad import ficha_confiabilidad
 from indicadores.accesibilidad import ficha_accesibilidad
 from indicadores.llamado_publicado import tabla_llamado_publicado, resumen_llamado_publicado_por_organismo
+from cruces.join_proceso import cruce_funcionario_proveedor, resumen_cobertura
 from indicadores.ejecucion import tabla_ejecucion, resumen_ejecucion_por_organismo
 from indicadores import onc_integridad
 from almacen import onc as almacen
@@ -138,6 +139,14 @@ def api_confiabilidad():
 @app.route("/api/accesibilidad")
 def api_accesibilidad():
     return jsonify(ficha_accesibilidad())
+
+@app.route("/api/cruces/funcionario_proveedor")
+def api_cruce_funcionario_proveedor():
+    cruce = cruce_funcionario_proveedor()
+    return jsonify({
+        "cobertura": resumen_cobertura(),
+        "coincidencias": cruce.to_dict(orient="records") if not cruce.empty else [],
+    })
 
 # Cada dia de ventana es un request HTTP al servicio comprar. (un snapshot por
 # dia, en serie): sin tope, ?dias=100000 recorria todo el historico.

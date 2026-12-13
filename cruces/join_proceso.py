@@ -16,6 +16,8 @@ tener que scrapear el contenido del aviso.
 import pandas as pd
 
 from fuentes.normalizar import mapear_organismos
+from fuentes.contratos_api import obtener_contratos
+from fuentes.decla_api import obtener_alertas_con_sociedad, _norm_cuit
 
 
 def cruzar_llamado_adjudicacion(licitaciones: pd.DataFrame, adjudicaciones: pd.DataFrame) -> pd.DataFrame:
@@ -72,3 +74,60 @@ def cruzar_llamado_adjudicacion(licitaciones: pd.DataFrame, adjudicaciones: pd.D
     adj["llamado_publicado"] = valido
 
     return adj
+
+
+def cruce_funcionario_proveedor(df_contratos: pd.DataFrame = None, df_alertas: pd.DataFrame = None) -> pd.DataFrame:
+    """Cruza funcionarios con sociedad declarada (decla.) contra proveedores
+    adjudicados (contratos.), por CUIT normalizado. Devuelve una fila por
+    cada contrato que coincide, con el funcionario y el organismo donde
+    se desempena al lado del contrato ganado por su sociedad declarada.
+
+    Nota: la cobertura de cuit_sociedad en decla. es baja hoy (ver
+    fuentes/decla_api.py), asi que un resultado vacio es ESPERABLE y debe
+    documentarse como limitacion de cobertura, no reportarse como ausencia
+    de riesgo."""
+    if df_contratos is None:
+        df_contratos = obtener_contratos()
+    if df_alertas is None:
+        df_alertas = obtener_alertas_con_sociedad()
+
+    if df_alertas.empty or "cuit_proveedor" not in df_contratos.columns:
+        return pd.DataFrame()
+
+    contratos = df_contratos.copy()
+    contratos["cuit_proveedor_norm"] = contratos["cuit_proveedor"].apply(_norm_cuit)
+    contratos = contratos[contratos["cuit_proveedor_norm"] != ""]
+
+    cruce = contratos.merge(
+        df_alertas,
+        left_on="cuit_proveedor_norm",
+        right_on="cuit_sociedad_norm",
+        how="inner",
+        suffixes=("_contrato", "_alerta"),
+    )
+
+    columnas = [
+        "cuil_funcionario", "nombre_funcionario", "organismo", "tipo_alerta",
+        "cuit_sociedad", "sociedad",
+        "organismo_contratante", "proveedor_adjudicado", "monto_limpio",
+        "fecha", "link_bora",
+    ]
+    columnas_presentes = [c for c in columnas if c in cruce.columns]
+    return cruce[columnas_presentes]
+
+
+def resumen_cobertura(df_alertas: pd.DataFrame = None) -> dict:
+    """No es un resultado del cruce en si, sino metadata sobre que tan
+    representativo es: cuantos funcionarios con sociedad declarada hay
+    disponibles para cruzar, del total de alertas de decla."""
+    if df_alertas is None:
+        df_alertas = obtener_alertas_con_sociedad()
+    return {
+        "funcionarios_con_cuit_sociedad_declarado": int(len(df_alertas)),
+        "nota": (
+            "decla. solo expone cuit_sociedad para alertas tipo PUERTA_GIRATORIA. "
+            "Las alertas PROVEEDOR_CONTRATISTA_DECLARADO (mas numerosas) no traen "
+            "el CUIT de la sociedad en /api/alertas, asi que no participan de este "
+            "cruce todavia."
+        ),
+    }

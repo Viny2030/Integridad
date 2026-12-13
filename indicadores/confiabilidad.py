@@ -27,6 +27,7 @@ from indicadores.concentracion import concentracion_por_organismo
 from indicadores.calidad_datos import auditar_calidad
 from indicadores.red_flags import resumen_por_organismo
 from indicadores.validacion import detectar_colinealidad
+from cruces.join_proceso import cruce_funcionario_proveedor, resumen_cobertura
 
 COLUMNAS_SCORE_PROPIO = ["pct_via_directa", "score_apertura", "score_otras_alertas", "score_integridad_compuesto"]
 
@@ -127,6 +128,33 @@ def _resumen_colinealidad_propia(df) -> dict:
     }
 
 
+def _resumen_cruce_funcionario_proveedor(df) -> dict:
+    """Cruza funcionarios con sociedad declarada (decla.) contra proveedores
+    adjudicados (contratos.), por CUIT normalizado (ver cruces/join_proceso.py).
+
+    Precaucion de lectura: un resultado aca NO es automaticamente un conflicto
+    de interes. Cualquier coincidencia encontrada debe revisarse a mano antes
+    de citarla como hallazgo -- ya se detecto al menos un caso de CUIT mal
+    cargado en origen (un proveedor comparte por error el CUIT de otra entidad)
+    que generaba coincidencias espurias. Tambien un resultado VACIO es esperable:
+    decla. solo expone cuit_sociedad para alertas tipo PUERTA_GIRATORIA
+    (cobertura baja hoy), asi que vacio no implica 'sin riesgo'."""
+    cobertura = resumen_cobertura()
+    try:
+        cruce = cruce_funcionario_proveedor(df_contratos=df)
+    except Exception as e:
+        return {
+            "cobertura": cobertura,
+            "coincidencias_encontradas": None,
+            "error": f"no se pudo completar el cruce con decla. ({e})",
+        }
+    return {
+        "cobertura": cobertura,
+        "coincidencias_encontradas": int(len(cruce)),
+        "detalle": cruce.to_dict(orient="records") if not cruce.empty else [],
+    }
+
+
 # Hallazgos de investigaciones puntuales: no se recalculan en cada request.
 HALLAZGOS_AUDITORIA_CRUZADA_BORA = {
     "fecha": "2026-11",
@@ -186,6 +214,7 @@ def ficha_confiabilidad() -> dict:
             "concentracion_gasto": _resumen_concentracion(df),
             "calidad_datos": _resumen_calidad(df),
             "colinealidad_score_propio": _resumen_colinealidad_propia(df),
+            "cruce_funcionario_proveedor": _resumen_cruce_funcionario_proveedor(df),
         },
         "hallazgos_de_investigacion_puntual": {
             "auditoria_cruzada_bora": HALLAZGOS_AUDITORIA_CRUZADA_BORA,
