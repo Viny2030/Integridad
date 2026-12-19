@@ -1,0 +1,517 @@
+{
+ "dato_hasta": "2026-09-24",
+ "dag": {
+  "tratamiento": "procedimiento",
+  "resultado": "recurrencia",
+  "ajuste": [
+   "organismo",
+   "periodo",
+   "rubro",
+   "modalidad",
+   "monto"
+  ],
+  "nodos": [
+   {
+    "id": "organismo",
+    "observado": true,
+    "descripcion": "Unidad compradora (SAF y UOC)"
+   },
+   {
+    "id": "periodo",
+    "observado": true,
+    "descripcion": "Fecha: inflacion, cambios de topes y de gestion"
+   },
+   {
+    "id": "rubro",
+    "observado": true,
+    "descripcion": "Rubro del proceso"
+   },
+   {
+    "id": "modalidad",
+    "observado": true,
+    "descripcion": "Sin modalidad / orden de compra abierta"
+   },
+   {
+    "id": "monto",
+    "observado": true,
+    "descripcion": "Monto estimado"
+   },
+   {
+    "id": "historial",
+    "observado": true,
+    "descripcion": "Recurrencia previa del comprador en ese rubro"
+   },
+   {
+    "id": "mercado",
+    "observado": false,
+    "descripcion": "Cuantos proveedores capaces existen en ese rubro y zona"
+   },
+   {
+    "id": "urgencia",
+    "observado": false,
+    "descripcion": "Apuro real de la compra"
+   },
+   {
+    "id": "captura",
+    "observado": false,
+    "descripcion": "Relacion previa o acuerdo entre comprador y proveedor"
+   },
+   {
+    "id": "procedimiento",
+    "observado": true,
+    "descripcion": "Tipo de procedimiento (tratamiento)"
+   },
+   {
+    "id": "difusion",
+    "observado": true,
+    "descripcion": "Dias habiles de publicacion e invitaciones"
+   },
+   {
+    "id": "oferentes",
+    "observado": false,
+    "descripcion": "Cantidad de ofertas: COMPR.AR no la publica"
+   },
+   {
+    "id": "adjudicado",
+    "observado": true,
+    "descripcion": "El proceso termino en adjudicacion"
+   },
+   {
+    "id": "recurrencia",
+    "observado": true,
+    "descripcion": "Gana un proveedor que ya le vendia a ese comprador"
+   },
+   {
+    "id": "concentracion",
+    "observado": true,
+    "descripcion": "HHI anual del comprador"
+   }
+  ],
+  "aristas": [
+   {
+    "origen": "organismo",
+    "destino": "monto",
+    "motivo": "Cada organismo compra a otra escala"
+   },
+   {
+    "origen": "organismo",
+    "destino": "rubro",
+    "motivo": "La mision define que se compra"
+   },
+   {
+    "origen": "organismo",
+    "destino": "modalidad",
+    "motivo": "Practica administrativa propia"
+   },
+   {
+    "origen": "organismo",
+    "destino": "procedimiento",
+    "motivo": "Practica administrativa propia"
+   },
+   {
+    "origen": "organismo",
+    "destino": "recurrencia",
+    "motivo": "Ubicacion y tamanio definen quien le vende"
+   },
+   {
+    "origen": "organismo",
+    "destino": "historial",
+    "motivo": "Idem, en el pasado"
+   },
+   {
+    "origen": "organismo",
+    "destino": "captura",
+    "motivo": "Controles internos distintos"
+   },
+   {
+    "origen": "periodo",
+    "destino": "monto",
+    "motivo": "Inflacion"
+   },
+   {
+    "origen": "periodo",
+    "destino": "procedimiento",
+    "motivo": "Los topes en modulos cambian con el tiempo"
+   },
+   {
+    "origen": "periodo",
+    "destino": "recurrencia",
+    "motivo": "Antiguedad del padron de COMPR.AR"
+   },
+   {
+    "origen": "rubro",
+    "destino": "monto",
+    "motivo": "Precios del rubro"
+   },
+   {
+    "origen": "rubro",
+    "destino": "modalidad",
+    "motivo": "Insumos de consumo repetido van por orden abierta"
+   },
+   {
+    "origen": "rubro",
+    "destino": "procedimiento",
+    "motivo": "Rubros estandar o especializados"
+   },
+   {
+    "origen": "rubro",
+    "destino": "mercado",
+    "motivo": "Cantidad de proveedores del rubro"
+   },
+   {
+    "origen": "rubro",
+    "destino": "recurrencia",
+    "motivo": "Servicios continuos retienen proveedor"
+   },
+   {
+    "origen": "modalidad",
+    "destino": "procedimiento",
+    "motivo": "La orden abierta condiciona el tipo"
+   },
+   {
+    "origen": "modalidad",
+    "destino": "recurrencia",
+    "motivo": "La orden abierta adjudica a varios proveedores"
+   },
+   {
+    "origen": "monto",
+    "destino": "procedimiento",
+    "motivo": "Topes del Dec. 1030/2016: sobre el tope no hay compulsa por monto"
+   },
+   {
+    "origen": "monto",
+    "destino": "oferentes",
+    "motivo": "Un monto mayor atrae mas ofertas"
+   },
+   {
+    "origen": "mercado",
+    "destino": "procedimiento",
+    "motivo": "Con pocos proveedores se elige una via cerrada"
+   },
+   {
+    "origen": "mercado",
+    "destino": "oferentes",
+    "motivo": "Con pocos proveedores hay pocas ofertas"
+   },
+   {
+    "origen": "mercado",
+    "destino": "historial",
+    "motivo": "Idem, en el pasado"
+   },
+   {
+    "origen": "urgencia",
+    "destino": "procedimiento",
+    "motivo": "El apuro lleva a la via corta"
+   },
+   {
+    "origen": "urgencia",
+    "destino": "difusion",
+    "motivo": "El apuro acorta la publicacion"
+   },
+   {
+    "origen": "captura",
+    "destino": "monto",
+    "motivo": "Fraccionar para quedar bajo el tope"
+   },
+   {
+    "origen": "captura",
+    "destino": "procedimiento",
+    "motivo": "Elegir la via que favorece al conocido"
+   },
+   {
+    "origen": "captura",
+    "destino": "recurrencia",
+    "motivo": "Favorecer al conocido por otros medios (pliego a medida)"
+   },
+   {
+    "origen": "captura",
+    "destino": "historial",
+    "motivo": "Idem, en el pasado"
+   },
+   {
+    "origen": "historial",
+    "destino": "recurrencia",
+    "motivo": "Quien ya vende conoce al comprador"
+   },
+   {
+    "origen": "procedimiento",
+    "destino": "difusion",
+    "motivo": "Cada tipo tiene plazos e invitaciones propios"
+   },
+   {
+    "origen": "procedimiento",
+    "destino": "oferentes",
+    "motivo": "La compulsa se dirige a invitados"
+   },
+   {
+    "origen": "difusion",
+    "destino": "oferentes",
+    "motivo": "Mas publicidad, mas ofertas"
+   },
+   {
+    "origen": "oferentes",
+    "destino": "recurrencia",
+    "motivo": "Mas competencia, menos ventaja del conocido"
+   },
+   {
+    "origen": "oferentes",
+    "destino": "adjudicado",
+    "motivo": "Sin ofertas el proceso queda desierto"
+   },
+   {
+    "origen": "recurrencia",
+    "destino": "concentracion",
+    "motivo": "Repetir proveedor concentra el gasto"
+   }
+  ],
+  "ajuste_suficiente": false,
+  "confusores_no_observados_abiertos": [
+   "mercado",
+   "urgencia",
+   "captura"
+  ],
+  "no_controlar": [
+   "adjudicado",
+   "concentracion",
+   "difusion",
+   "oferentes",
+   "recurrencia"
+  ]
+ },
+ "muestra": {
+  "procesos": 75803,
+  "compulsa": 35412,
+  "adjudicados": 56275,
+  "desde": "2019-01-02",
+  "hasta": "2026-03-28",
+  "compradores": 120
+ },
+ "balance_historial": {
+  "n": 13205,
+  "sin_ajustar": -0.2634,
+  "dentro_de_estratos": -0.00741
+ },
+ "H1_recurrente_24m": {
+  "sin_ajustar": -0.07405,
+  "principal": {
+   "n": 13727,
+   "n_tratados": 6070,
+   "estratos": 1708,
+   "media_tratados": 0.7817,
+   "media_control": 0.7957,
+   "efecto": 0.009682,
+   "error_estandar": 0.01674,
+   "ic95": [
+    -0.02312,
+    0.04249
+   ],
+   "grupos": 73,
+   "valor_robustez": 0.01041
+  },
+  "regresion": {
+   "n": 56275,
+   "efecto": -0.004953,
+   "error_estandar": 0.01121,
+   "ic95": [
+    -0.02693,
+    0.01702
+   ],
+   "grupos": 119,
+   "valor_robustez": 0.003532
+  },
+  "permutacion": {
+   "repeticiones": 1000,
+   "semilla": 42,
+   "media_nula": -0.0002302,
+   "p": 0.2767
+  },
+  "sin_un_saf": {
+   "minimo": 0.002955,
+   "maximo": 0.02688,
+   "sin_quien_da_minimo": "604",
+   "sin_quien_da_maximo": "379"
+  },
+  "balance_log_monto": {
+   "n": 13727,
+   "sin_ajustar": -0.6007,
+   "dentro_de_estratos": -0.0132
+  },
+  "con_historial": {
+   "n": 48552,
+   "efecto": 0.005189,
+   "error_estandar": 0.012,
+   "ic95": [
+    -0.01833,
+    0.0287
+   ],
+   "grupos": 106,
+   "valor_robustez": 0.003814
+  },
+  "un_solo_rubro": {
+   "n": 7970,
+   "n_tratados": 3663,
+   "estratos": 1016,
+   "media_tratados": 0.7554,
+   "media_control": 0.7583,
+   "efecto": 0.01452,
+   "error_estandar": 0.01856,
+   "ic95": [
+    -0.02185,
+    0.05089
+   ],
+   "grupos": 61,
+   "valor_robustez": 0.01494
+  },
+  "seleccion": {
+   "n": 48825,
+   "n_tratados": 22838,
+   "estratos": 1037,
+   "media_tratados": 0.719,
+   "media_control": 0.7719,
+   "efecto": 0.02074,
+   "error_estandar": 0.00896,
+   "ic95": [
+    0.003176,
+    0.0383
+   ],
+   "grupos": 107,
+   "valor_robustez": 0.01434
+  },
+  "limites_lee": [
+   0.003817,
+   0.03068
+  ],
+  "cumple": {
+   "ic_principal": false,
+   "regresion": false,
+   "permutacion": false,
+   "sin_un_saf": true,
+   "balance": true,
+   "limites_lee": true
+  },
+  "fallan": [
+   "ic_principal",
+   "regresion",
+   "permutacion"
+  ],
+  "veredicto": "no concluyente"
+ },
+ "H2_adjudicatarios": {
+  "sin_ajustar": -0.3944,
+  "principal": {
+   "n": 13727,
+   "n_tratados": 6070,
+   "estratos": 1708,
+   "media_tratados": 2.007,
+   "media_control": 2.167,
+   "efecto": -0.1331,
+   "error_estandar": 0.05451,
+   "ic95": [
+    -0.24,
+    -0.02628
+   ],
+   "grupos": 73,
+   "valor_robustez": 0.03909
+  },
+  "regresion": {
+   "n": 56275,
+   "efecto": -0.01817,
+   "error_estandar": 0.04366,
+   "ic95": [
+    -0.1037,
+    0.0674
+   ],
+   "grupos": 119,
+   "valor_robustez": 0.00344
+  },
+  "permutacion": {
+   "repeticiones": 1000,
+   "semilla": 42,
+   "media_nula": -0.0013,
+   "p": 0.000999
+  },
+  "sin_un_saf": {
+   "minimo": -0.1574,
+   "maximo": -0.09047,
+   "sin_quien_da_minimo": "375",
+   "sin_quien_da_maximo": "374"
+  },
+  "balance_log_monto": {
+   "n": 13727,
+   "sin_ajustar": -0.6007,
+   "dentro_de_estratos": -0.0132
+  },
+  "con_historial": {
+   "n": 48552,
+   "efecto": -0.0161,
+   "error_estandar": 0.04733,
+   "ic95": [
+    -0.1089,
+    0.07667
+   ],
+   "grupos": 106,
+   "valor_robustez": 0.003054
+  },
+  "un_solo_rubro": {
+   "n": 7970,
+   "n_tratados": 3663,
+   "estratos": 1016,
+   "media_tratados": 1.501,
+   "media_control": 1.554,
+   "efecto": -0.07675,
+   "error_estandar": 0.03105,
+   "ic95": [
+    -0.1376,
+    -0.0159
+   ],
+   "grupos": 61,
+   "valor_robustez": 0.0339
+  },
+  "cumple": {
+   "ic_principal": true,
+   "regresion": false,
+   "permutacion": true,
+   "sin_un_saf": true,
+   "balance": true
+  },
+  "fallan": [
+   "regresion"
+  ],
+  "veredicto": "no concluyente"
+ },
+ "H3_hhi": {
+  "sin_ajustar": 0.04039,
+  "por_punto_porcentual": {
+   "n": 643,
+   "efecto": 9.047,
+   "error_estandar": 5.069,
+   "ic95": [
+    -0.8875,
+    18.98
+   ],
+   "grupos": 99,
+   "valor_robustez": 0.1021
+  },
+  "control_falso_anio_siguiente": {
+   "n": 514,
+   "efecto": 5.305,
+   "error_estandar": 5.193,
+   "ic95": [
+    -4.873,
+    15.48
+   ],
+   "grupos": 90,
+   "valor_robustez": 0.06208
+  },
+  "veredicto": "asociacion, no efecto causal"
+ },
+ "contratos": {
+  "filas": 972,
+  "faltantes_pct": {
+   "cuit_proveedor": 52.4,
+   "monto_limpio": 62.4
+  },
+  "maximo_pct": 10,
+  "estimable": false
+ }
+}
