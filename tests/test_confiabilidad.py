@@ -70,13 +70,14 @@ def test_ficha_descarga_contratos_una_sola_vez_y_la_comparte(monkeypatch):
     recibidos = []
     monkeypatch.setattr(conf, "obtener_contratos", obtener)
     for nombre in ["_resumen_benford", "_resumen_concentracion", "_resumen_calidad",
-                   "_resumen_colinealidad_propia"]:
+                   "_resumen_colinealidad_propia", "_resumen_cruce_funcionario_proveedor"]:
         monkeypatch.setattr(conf, nombre, lambda d, n=nombre: recibidos.append(d) or {"fn": n})
 
     ficha = conf.ficha_confiabilidad()
 
     assert len(descargas) == 1
-    assert len(recibidos) == 4 and all(d is df for d in recibidos)
+    assert len(recibidos) == 5 and all(d is df for d in recibidos)
     assert set(ficha["metricas_recalculadas_en_vivo"]) == {
-        "benford", "concentracion_gasto", "calidad_datos", "colinealidad_score_propio"}
+        "benford", "concentracion_gasto", "calidad_datos", "colinealidad_score_propio",
+        "cruce_funcionario_proveedor"}
     assert ficha["hallazgos_de_investigacion_puntual"]["meta_auditoria_monitor"]["fecha"] == "2026-11"
