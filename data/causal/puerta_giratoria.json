@@ -1,0 +1,330 @@
+{
+ "dag": {
+  "tratamiento": "paso",
+  "resultado": "favor",
+  "ajuste": [
+   "organismo",
+   "periodo",
+   "sector"
+  ],
+  "nodos": [
+   {
+    "id": "organismo",
+    "observado": true,
+    "descripcion": "Mision y tamanio del organismo"
+   },
+   {
+    "id": "periodo",
+    "observado": true,
+    "descripcion": "Cambios de gestion, inflacion, pandemia"
+   },
+   {
+    "id": "sector",
+    "observado": true,
+    "descripcion": "Sector privado del que viene o al que va"
+   },
+   {
+    "id": "agenda",
+    "observado": false,
+    "descripcion": "Prioridades nuevas del organismo en ese sector"
+   },
+   {
+    "id": "red_previa",
+    "observado": false,
+    "descripcion": "Vinculos anteriores entre el organismo y empresas del sector"
+   },
+   {
+    "id": "paso",
+    "observado": true,
+    "descripcion": "Paso publico-privado declarado (tratamiento)"
+   },
+   {
+    "id": "influencia",
+    "observado": false,
+    "descripcion": "Acceso a informacion o a quien decide"
+   },
+   {
+    "id": "via",
+    "observado": true,
+    "descripcion": "Tipo de procedimiento que se usa con ese sector"
+   },
+   {
+    "id": "favor",
+    "observado": true,
+    "descripcion": "Adjudicaciones al sector (resultado)"
+   }
+  ],
+  "aristas": [
+   {
+    "origen": "organismo",
+    "destino": "paso",
+    "motivo": "Cada organismo recluta en sus sectores afines"
+   },
+   {
+    "origen": "organismo",
+    "destino": "favor",
+    "motivo": "Cada organismo compra lo que su mision pide"
+   },
+   {
+    "origen": "organismo",
+    "destino": "agenda",
+    "motivo": "Idem"
+   },
+   {
+    "origen": "organismo",
+    "destino": "red_previa",
+    "motivo": "Idem"
+   },
+   {
+    "origen": "periodo",
+    "destino": "paso",
+    "motivo": "Los cambios de gobierno concentran entradas y salidas"
+   },
+   {
+    "origen": "periodo",
+    "destino": "favor",
+    "motivo": "El presupuesto cambia con la gestion"
+   },
+   {
+    "origen": "periodo",
+    "destino": "agenda",
+    "motivo": "Idem"
+   },
+   {
+    "origen": "sector",
+    "destino": "paso",
+    "motivo": "Hay sectores con mas pasos"
+   },
+   {
+    "origen": "sector",
+    "destino": "favor",
+    "motivo": "Hay sectores que venden mas al Estado"
+   },
+   {
+    "origen": "sector",
+    "destino": "red_previa",
+    "motivo": "Idem"
+   },
+   {
+    "origen": "agenda",
+    "destino": "paso",
+    "motivo": "Se nombra a un especialista porque se va a comprar en ese rubro"
+   },
+   {
+    "origen": "agenda",
+    "destino": "favor",
+    "motivo": "La prioridad nueva aumenta esas compras, con o sin el paso"
+   },
+   {
+    "origen": "red_previa",
+    "destino": "paso",
+    "motivo": "El vinculo facilita el nombramiento o el empleo"
+   },
+   {
+    "origen": "red_previa",
+    "destino": "favor",
+    "motivo": "El vinculo facilita la adjudicacion, con o sin el paso"
+   },
+   {
+    "origen": "paso",
+    "destino": "influencia",
+    "motivo": "Quien paso conoce a los dos lados"
+   },
+   {
+    "origen": "influencia",
+    "destino": "via",
+    "motivo": "Se elige una via menos abierta"
+   },
+   {
+    "origen": "influencia",
+    "destino": "favor",
+    "motivo": "Se favorece al sector por otros medios"
+   },
+   {
+    "origen": "via",
+    "destino": "favor",
+    "motivo": "Menos competencia favorece al conocido"
+   }
+  ],
+  "ajuste_suficiente": false,
+  "confusores_no_observados_abiertos": [
+   "agenda",
+   "red_previa"
+  ],
+  "no_controlar": [
+   "favor",
+   "influencia",
+   "via"
+  ]
+ },
+ "pasos": {
+  "pasos": 708,
+  "organismo_sin_saf": 193,
+  "sector_sin_rubro": 153,
+  "utilizables": 398
+ },
+ "panel": {
+  "organismos": 109,
+  "celdas": 15522,
+  "semestres": 18
+ },
+ "E_participacion": {
+  "pares_tratados": 106,
+  "organismos_tratados": 46,
+  "media_antes": 11.61,
+  "media_despues": 12.28,
+  "efecto": {
+   "n": 14503,
+   "efecto": 0.4487,
+   "error_estandar": 0.786,
+   "ic95": [
+    -1.092,
+    1.989
+   ],
+   "grupos": 109,
+   "valor_robustez": 0.01003
+  },
+  "sorteo": {
+   "repeticiones": 500,
+   "semilla": 42,
+   "media_nula": 0.01445,
+   "desvio_nulo": 0.5316,
+   "p": 0.4172
+  },
+  "tendencia_previa": {
+   "n": 14218,
+   "efecto": 1.403,
+   "error_estandar": 0.5822,
+   "ic95": [
+    0.2617,
+    2.544
+   ],
+   "grupos": 109,
+   "valor_robustez": 0.02593
+  },
+  "sin_un_saf": {
+   "minimo": 0.2184,
+   "maximo": 0.7271
+  },
+  "cumple": {
+   "ic_principal": false,
+   "sorteo": false,
+   "sin_tendencia_previa": false,
+   "sin_un_saf": true
+  },
+  "fallan": [
+   "ic_principal",
+   "sorteo",
+   "sin_tendencia_previa"
+  ],
+  "veredicto": "no concluyente"
+ },
+ "E_no_abierto": {
+  "pares_tratados": 44,
+  "organismos_tratados": 35,
+  "media_antes": 58.83,
+  "media_despues": 54.9,
+  "efecto": {
+   "n": 3438,
+   "efecto": -0.6759,
+   "error_estandar": 5.041,
+   "ic95": [
+    -10.56,
+    9.204
+   ],
+   "grupos": 106,
+   "valor_robustez": 0.004344
+  },
+  "sorteo": {
+   "repeticiones": 500,
+   "semilla": 42,
+   "media_nula": -0.447,
+   "desvio_nulo": 6.247,
+   "p": 0.9102
+  },
+  "tendencia_previa": {
+   "n": 3332,
+   "efecto": 1.496,
+   "error_estandar": 3.436,
+   "ic95": [
+    -5.238,
+    8.23
+   ],
+   "grupos": 106,
+   "valor_robustez": 0.008134
+  },
+  "sin_un_saf": {
+   "minimo": -2.667,
+   "maximo": 2.324
+  },
+  "cumple": {
+   "ic_principal": false,
+   "sorteo": false,
+   "sin_tendencia_previa": true,
+   "sin_un_saf": false
+  },
+  "fallan": [
+   "ic_principal",
+   "sorteo",
+   "sin_un_saf"
+  ],
+  "veredicto": "no concluyente"
+ },
+ "S_participacion": {
+  "pares_tratados": 25,
+  "organismos_tratados": 15,
+  "media_antes": 16.18,
+  "media_despues": 11.84,
+  "efecto": {
+   "n": 15224,
+   "efecto": -3.604,
+   "error_estandar": 1.932,
+   "ic95": [
+    -7.391,
+    0.1839
+   ],
+   "grupos": 109,
+   "valor_robustez": 0.03534
+  },
+  "sorteo": {
+   "repeticiones": 500,
+   "semilla": 42,
+   "media_nula": -0.0418,
+   "desvio_nulo": 1.076,
+   "p": 0.001996
+  },
+  "tendencia_previa": {
+   "n": 15172,
+   "efecto": 1.196,
+   "error_estandar": 1.308,
+   "ic95": [
+    -1.367,
+    3.76
+   ],
+   "grupos": 109,
+   "valor_robustez": 0.01073
+  },
+  "sin_un_saf": {
+   "minimo": -4.522,
+   "maximo": -2.608
+  },
+  "cumple": {
+   "ic_principal": false,
+   "sorteo": true,
+   "sin_tendencia_previa": true,
+   "sin_un_saf": false
+  },
+  "fallan": [
+   "ic_principal",
+   "sin_un_saf"
+  ],
+  "veredicto": "no concluyente"
+ },
+ "S_no_abierto": {
+  "pares_tratados": 8,
+  "veredicto": "no se estima",
+  "fallan": [
+   "pares_minimos"
+  ]
+ }
+}
