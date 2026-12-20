@@ -29,6 +29,28 @@ abiertos: mercado, urgencia y captura. La estimación no estaba mal hecha por es
 omisiones. Pero el grafo publicado era incompleto, y estas pruebas no dicen nada
 sobre los confusores que no se observan.
 
+### Corrección del grafo (2026-12-20, después de ver lo anterior)
+
+Las cuatro flechas ya están en `causal/dag.py` (`AGREGADAS`). Los datos muestran que hay
+relación, **no en qué sentido**: el sentido se eligió por lo que ocurre antes o por cómo
+funciona la modalidad, y es un supuesto más.
+
+| Flecha | Por qué en ese sentido | Qué se ve en los datos |
+|---|---|---|
+| período → modalidad | el tiempo no puede ser consecuencia | orden abierta: 12% de los procesos en 2019, 51% en 2026 |
+| período → historial | idem | historial medio: 0,34 en 2019, 0,82 en 2026 |
+| historial → modalidad | el historial es de los 24 meses anteriores | historial medio: 0,79 con orden abierta, 0,66 sin ella |
+| modalidad → monto | la orden abierta suma las compras de un período | percentil de monto medio: 0,56 contra 0,48 |
+
+Al grafo corregido le quedan dos predicciones entre variables medidas por proceso, y las
+dos se sostienen: período y rubro (T3) y período y organismo (R² 0,004; exploratoria, 200
+permutaciones). Las demás involucran la concentración, que es anual, y no se probaron.
+
+El historial ahora influye en la modalidad y en el resultado. No hace falta controlarlo
+aparte, porque hacia el procedimiento pasa por la modalidad, que ya se controla. La
+regresión que además lo controla (`con_historial`, ya publicada) da +0,5 puntos (-1,8 a
++2,9) en H1, lo mismo a efectos prácticos.
+
 ## B. El efecto cambia según el organismo
 
 | Resultado | Rubro | Organismo | Tercio de monto | Años | Modalidad |

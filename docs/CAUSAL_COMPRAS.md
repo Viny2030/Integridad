@@ -85,10 +85,19 @@ graph LR
   oferentes -.-> recurrencia
   oferentes -.-> adjudicado
   recurrencia --> concentracion
+  periodo --> modalidad
+  periodo --> historial
+  historial --> modalidad
+  modalidad --> monto
   classDef latente stroke-dasharray: 5 5
   style procedimiento stroke-width:3px
   style recurrencia stroke-width:3px
 ```
+
+**Corregido el 2026-12-20.** El grafo original daba por independientes cuatro pares que
+los datos relacionan (`CAUSAL_AMPLIACION.md`, A). Se agregaron esas flechas: período y
+modalidad, período e historial, historial y modalidad, modalidad y monto. Lo que hay que
+controlar es lo mismo, así que los resultados de arriba no cambian.
 
 Lo que se deduce de él:
 

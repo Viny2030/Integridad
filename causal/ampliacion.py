@@ -77,7 +77,7 @@ def probar_prediccion(m: pd.DataFrame, y: str, x: str, dado=(), repeticiones: in
 
 
 def probar_grafo(m: pd.DataFrame, repeticiones: int = 1000) -> dict:
-    aristas = list(dag.ARISTAS)
+    aristas = list(dag.ORIGINALES)     # se prueba el grafo original, no el ya corregido
     latentes = [n for n, (obs, _) in dag.NODOS.items() if not obs]
     antes = dag.confusores_abiertos(aristas, dag.TRATAMIENTO, dag.RESULTADO, dag.AJUSTE, latentes)
     pruebas = []
@@ -98,7 +98,7 @@ def probar_grafo(m: pd.DataFrame, repeticiones: int = 1000) -> dict:
 def corregir(pares: list, antes: list, latentes: list) -> dict:
     """Agrega TODAS las flechas que faltan, en cada combinacion de sentidos sin
     ciclos, y mira si el conjunto de ajuste deja los mismos confusores abiertos."""
-    base, versiones = list(dag.ARISTAS), []
+    base, versiones = list(dag.ORIGINALES), []
     for sentidos in product(*[((a, b), (b, a)) for a, b in pares]):
         if dag.es_aciclico(base + list(sentidos)):
             versiones.append(dag.confusores_abiertos(base + list(sentidos), dag.TRATAMIENTO, dag.RESULTADO, dag.AJUSTE,

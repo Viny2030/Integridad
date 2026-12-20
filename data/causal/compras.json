@@ -262,6 +262,26 @@
     "origen": "recurrencia",
     "destino": "concentracion",
     "motivo": "Repetir proveedor concentra el gasto"
+   },
+   {
+    "origen": "periodo",
+    "destino": "modalidad",
+    "motivo": "El uso de la orden abierta cambia con los anios"
+   },
+   {
+    "origen": "periodo",
+    "destino": "historial",
+    "motivo": "El padron se fue llenando: antes habia menos pasado que mirar"
+   },
+   {
+    "origen": "historial",
+    "destino": "modalidad",
+    "motivo": "El historial es anterior; con proveedores habituales conviene la orden abierta"
+   },
+   {
+    "origen": "modalidad",
+    "destino": "monto",
+    "motivo": "La orden abierta estima lo que se va a comprar en todo un periodo"
    }
   ],
   "ajuste_suficiente": false,
