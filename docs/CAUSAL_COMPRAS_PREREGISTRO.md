@@ -25,6 +25,8 @@ filas y monto en una fracción menor.
 ## Resultados medidos
 
 COMPR.AR no publica la cantidad de ofertas. Son aproximaciones:
+(Nota del 2026-12-20: esa frase es incorrecta. No está en el CSV abierto, pero sí
+en la página de cada proceso. El texto original se deja como se escribió.)
 
 - **H1 (principal)** `recurrente_24m`: el adjudicatario principal ya le había
   ganado a esa misma unidad compradora en los 24 meses previos a la publicación.

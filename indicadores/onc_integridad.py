@@ -94,11 +94,13 @@ NOTAS_DISCRIMINACION = {
 }
 
 NO_DISPONIBLES = {
-    "1 single bidding (un solo oferente)": "COMPR.AR no publica la cantidad de ofertas por proceso.",
+    "1 single bidding (un solo oferente)": "El CSV abierto no trae la cantidad de ofertas. La pagina de cada proceso si: "
+                                           "por ahora se leyo una muestra (docs/OFERTA_UNICA.md).",
     "2 call for tenders publicado": "Todo proceso de COMPR.AR tiene convocatoria publicada por diseño: "
                                     "el indicador seria 100 siempre. El cruce BORA esta en /api/red_flags/llamado_publicado.",
     "6 proveedor en guarida fiscal": "Adjudicaciones no trae pais/domicilio del proveedor (pendiente revisar SIPRO).",
-    "10 requisitos a medida (NLP)": "El modelo de GTI se entrena para predecir single bidding, que no esta disponible.",
+    "10 requisitos a medida (NLP)": "El modelo de GTI se entrena para predecir single bidding, que por ahora "
+                                  "solo se leyo en una muestra (docs/OFERTA_UNICA.md).",
     "11 exclusion de todas las ofertas menos una": "Requiere ofertas recibidas y validas por proceso.",
 }
 

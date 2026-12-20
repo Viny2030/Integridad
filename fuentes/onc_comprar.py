@@ -10,7 +10,8 @@ metodologia iMonitor/opentender (D2.2, GTI 2025). Medido 2026-12-07:
   Adjudicaciones.csv  ~87 MB, 211.514 filas (95.426 procesos), CUIT y rubros
                       en el 100% de las filas, union por Número Procedimiento
 Cubre bienes y servicios de la APN (la obra publica esta en CONTRAT.AR, otro
-dataset). No trae cantidad de ofertas: single bidding sigue sin fuente.
+dataset). No trae cantidad de ofertas: se lee de la pagina de
+cada proceso (fuentes/comprar_ofertas.py).
 
 Los CSV se descargan a data/raw/onc/ (ignorado por git) y se reusan
 ONC_CACHE_DIAS dias; la ONC declara actualizacion semestral.
@@ -107,7 +108,10 @@ def leer_convocatorias(ruta: str) -> pd.DataFrame:
     df = _leer_csv(ruta, COLUMNAS_CONVOCATORIAS)
     df["fecha_publicacion"] = _fecha(df["fecha_publicacion"])
     df["fecha_apertura"] = _fecha(df["fecha_apertura"])
-    df["monto_estimado"] = _numero(df["monto_estimado"])
+    # viene en centavos, sin separador ("59348740" = $593.487,40); el de
+    # Adjudicaciones trae punto decimal. Verificado 2026-12-20 contra la pagina
+    # de detalle y contra los topes: las compulsas cortan en 1.000 modulos.
+    df["monto_estimado"] = _numero(df["monto_estimado"]) / 100
     return df
 
 
