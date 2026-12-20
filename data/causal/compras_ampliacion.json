@@ -1,0 +1,748 @@
+{
+ "dato_hasta": "2026-09-24",
+ "grafo": {
+  "pruebas": [
+   {
+    "id": "T1",
+    "variables": [
+     "monto",
+     "modalidad"
+    ],
+    "dado": [
+     "organismo",
+     "rubro"
+    ],
+    "n": 56279,
+    "r2": 0.03075,
+    "p": 0.000999,
+    "contradicho": true,
+    "cambia_los_confusores_abiertos": false
+   },
+   {
+    "id": "T2",
+    "variables": [
+     "historial",
+     "modalidad"
+    ],
+    "dado": [
+     "organismo",
+     "rubro"
+    ],
+    "n": 48553,
+    "r2": 0.03486,
+    "p": 0.000999,
+    "contradicho": true,
+    "cambia_los_confusores_abiertos": false
+   },
+   {
+    "id": "T3",
+    "variables": [
+     "rubro",
+     "periodo"
+    ],
+    "dado": [],
+    "n": 56279,
+    "r2": 0.0006937,
+    "p": 0.000999,
+    "contradicho": false
+   },
+   {
+    "id": "T4",
+    "variables": [
+     "modalidad",
+     "periodo"
+    ],
+    "dado": [],
+    "n": 75803,
+    "r2": 0.06703,
+    "p": 0.000999,
+    "contradicho": true,
+    "cambia_los_confusores_abiertos": false
+   },
+   {
+    "id": "T5",
+    "variables": [
+     "historial",
+     "periodo"
+    ],
+    "dado": [],
+    "n": 48553,
+    "r2": 0.3931,
+    "p": 0.000999,
+    "contradicho": true,
+    "cambia_los_confusores_abiertos": false
+   }
+  ],
+  "contradichas": 4,
+  "confusores_abiertos": [
+   "mercado",
+   "urgencia",
+   "captura"
+  ],
+  "corregido": {
+   "flechas_agregadas": 4,
+   "versiones_sin_ciclos": 9,
+   "mismos_confusores_abiertos": true
+  }
+ },
+ "H1_recurrente_24m": {
+  "principal": {
+   "n": 13727,
+   "n_tratados": 6070,
+   "estratos": 1708,
+   "media_tratados": 0.7817,
+   "media_control": 0.7957,
+   "efecto": 0.009682,
+   "error_estandar": 0.01674,
+   "ic95": [
+    -0.02312,
+    0.04249
+   ],
+   "grupos": 73,
+   "valor_robustez": 0.01041
+  },
+  "por_grupo": {
+   "rubro": {
+    "p_homogeneidad": 0.001499,
+    "grupos": [
+     {
+      "grupo": "ALIMENTOS",
+      "n": 974,
+      "compradores": 9,
+      "efecto": -0.06095,
+      "ic95": [
+       -0.1016,
+       -0.02033
+      ],
+      "p": 0.04348,
+      "p_corregida": 0.9565
+     },
+     {
+      "grupo": "MANT. REPARACION Y LIMPIEZA",
+      "n": 2833,
+      "compradores": 48,
+      "efecto": -0.01586,
+      "ic95": [
+       -0.06115,
+       0.02944
+      ],
+      "p": 0.5242,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "EQUIPOS",
+      "n": 719,
+      "compradores": 31,
+      "efecto": 0.1166,
+      "ic95": [
+       0.03583,
+       0.1973
+      ],
+      "p": 0.002499,
+      "p_corregida": 0.06497
+     },
+     {
+      "grupo": "SERV. PROFESIONAL Y COMERCIAL",
+      "n": 1386,
+      "compradores": 32,
+      "efecto": 0.09477,
+      "ic95": [
+       0.02,
+       0.1695
+      ],
+      "p": 0.003998,
+      "p_corregida": 0.09995
+     },
+     {
+      "grupo": "REPUESTOS",
+      "n": 1513,
+      "compradores": 12,
+      "efecto": 0.01878,
+      "ic95": [
+       -0.06036,
+       0.09792
+      ],
+      "p": 0.4168,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "ELECTRICIDAD Y TELEFONIA",
+      "n": 1464,
+      "compradores": 23,
+      "efecto": -0.02849,
+      "ic95": [
+       -0.09559,
+       0.03861
+      ],
+      "p": 0.2464,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "FERRETERIA",
+      "n": 794,
+      "compradores": 8,
+      "efecto": -0.004704,
+      "ic95": [
+       -0.08799,
+       0.07859
+      ],
+      "p": 0.7956,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "INDUMENT TEXTIL Y CONFECCIONES",
+      "n": 314,
+      "compradores": 12,
+      "efecto": 0.01032,
+      "ic95": [
+       -0.09208,
+       0.1127
+      ],
+      "p": 0.984,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "COMBUSTIBLES Y LUBRICANTES",
+      "n": 429,
+      "compradores": 6,
+      "efecto": -0.01924,
+      "ic95": [
+       -0.101,
+       0.06254
+      ],
+      "p": 0.6287,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "LIBRERIA PAP. Y UTILES OFICINA",
+      "n": 469,
+      "compradores": 11,
+      "efecto": -0.01836,
+      "ic95": [
+       -0.1024,
+       0.0657
+      ],
+      "p": 0.5692,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "BAZAR Y MENAJE",
+      "n": 587,
+      "compradores": 9,
+      "efecto": -0.002554,
+      "ic95": [
+       -0.03522,
+       0.03011
+      ],
+      "p": 0.993,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "ELEMENTOS DE LIMPIEZA",
+      "n": 441,
+      "compradores": 7,
+      "efecto": -0.06796,
+      "ic95": [
+       -0.1707,
+       0.03475
+      ],
+      "p": 0.09695,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "PROD. MEDICO/FARMACEUTICOS/LAB",
+      "n": 366,
+      "compradores": 16,
+      "efecto": -0.03896,
+      "ic95": [
+       -0.1258,
+       0.04792
+      ],
+      "p": 0.3843,
+      "p_corregida": 1.0
+     }
+    ],
+    "cambia": false
+   },
+   "nro_saf": {
+    "p_homogeneidad": 0.0004998,
+    "cambia": true,
+    "organismos": 6,
+    "con_p_corregida_menor_a_0,05": 1,
+    "minimo": -0.05695,
+    "maximo": 0.129,
+    "destacados": [
+     {
+      "n": 2551,
+      "compradores": 1,
+      "efecto": -0.05695,
+      "ic95": null,
+      "p_corregida": 0.04048
+     }
+    ]
+   },
+   "tercio_monto": {
+    "p_homogeneidad": 0.4988,
+    "grupos": [
+     {
+      "grupo": "3",
+      "n": 3928,
+      "compradores": 52,
+      "efecto": 0.01153,
+      "ic95": [
+       -0.03454,
+       0.05761
+      ],
+      "p": 0.4453,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "2",
+      "n": 3982,
+      "compradores": 39,
+      "efecto": 0.01991,
+      "ic95": [
+       -0.01036,
+       0.05018
+      ],
+      "p": 0.2214,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "1",
+      "n": 3811,
+      "compradores": 28,
+      "efecto": -0.006948,
+      "ic95": [
+       -0.05878,
+       0.04488
+      ],
+      "p": 0.6627,
+      "p_corregida": 1.0
+     }
+    ],
+    "cambia": false
+   },
+   "anios": {
+    "p_homogeneidad": 0.4173,
+    "grupos": [
+     {
+      "grupo": "2019-2021",
+      "n": 6591,
+      "compradores": 63,
+      "efecto": 0.01688,
+      "ic95": [
+       -0.02885,
+       0.06261
+      ],
+      "p": 0.1849,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "2022-2023",
+      "n": 3499,
+      "compradores": 47,
+      "efecto": 0.01681,
+      "ic95": [
+       -0.02056,
+       0.05417
+      ],
+      "p": 0.2934,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "2024-2026",
+      "n": 3637,
+      "compradores": 37,
+      "efecto": -0.00794,
+      "ic95": [
+       -0.04374,
+       0.02787
+      ],
+      "p": 0.6562,
+      "p_corregida": 1.0
+     }
+    ],
+    "cambia": false
+   },
+   "modalidad": {
+    "p_homogeneidad": 0.5122,
+    "grupos": [
+     {
+      "grupo": "Orden de compra abierta",
+      "n": 4243,
+      "compradores": 12,
+      "efecto": 0.001939,
+      "ic95": [
+       -0.02484,
+       0.02872
+      ],
+      "p": 0.8646,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "Sin Modalidad",
+      "n": 9484,
+      "compradores": 72,
+      "efecto": 0.01336,
+      "ic95": [
+       -0.03441,
+       0.06113
+      ],
+      "p": 0.1939,
+      "p_corregida": 1.0
+     }
+    ],
+    "cambia": false
+   }
+  },
+  "dml": {
+   "n_total": 56275,
+   "n": 18788,
+   "fuera_de_soporte": 37487,
+   "efecto": 0.0006895,
+   "error_estandar": 0.01367,
+   "ic95": [
+    -0.0261,
+    0.02748
+   ],
+   "r2_resultado": 0.2259,
+   "r2_tratamiento": 0.7942,
+   "entre_semillas": [
+    -0.001385,
+    0.001552
+   ],
+   "coincide": true
+  }
+ },
+ "H2_adjudicatarios": {
+  "principal": {
+   "n": 13727,
+   "n_tratados": 6070,
+   "estratos": 1708,
+   "media_tratados": 2.007,
+   "media_control": 2.167,
+   "efecto": -0.1331,
+   "error_estandar": 0.05451,
+   "ic95": [
+    -0.24,
+    -0.02628
+   ],
+   "grupos": 73,
+   "valor_robustez": 0.03909
+  },
+  "por_grupo": {
+   "rubro": {
+    "p_homogeneidad": 0.002499,
+    "grupos": [
+     {
+      "grupo": "ALIMENTOS",
+      "n": 974,
+      "compradores": 9,
+      "efecto": -0.01892,
+      "ic95": [
+       -0.3048,
+       0.2669
+      ],
+      "p": 0.8671,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "MANT. REPARACION Y LIMPIEZA",
+      "n": 2833,
+      "compradores": 48,
+      "efecto": -0.03601,
+      "ic95": [
+       -0.09824,
+       0.02623
+      ],
+      "p": 0.1824,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "EQUIPOS",
+      "n": 719,
+      "compradores": 31,
+      "efecto": 0.1428,
+      "ic95": [
+       -0.09781,
+       0.3834
+      ],
+      "p": 0.2669,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "SERV. PROFESIONAL Y COMERCIAL",
+      "n": 1386,
+      "compradores": 32,
+      "efecto": 0.006021,
+      "ic95": [
+       -0.02553,
+       0.03757
+      ],
+      "p": 0.8381,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "REPUESTOS",
+      "n": 1513,
+      "compradores": 12,
+      "efecto": -0.2095,
+      "ic95": [
+       -0.3519,
+       -0.06715
+      ],
+      "p": 0.03248,
+      "p_corregida": 0.5847
+     },
+     {
+      "grupo": "ELECTRICIDAD Y TELEFONIA",
+      "n": 1464,
+      "compradores": 23,
+      "efecto": -0.3181,
+      "ic95": [
+       -0.6695,
+       0.03339
+      ],
+      "p": 0.02349,
+      "p_corregida": 0.4463
+     },
+     {
+      "grupo": "FERRETERIA",
+      "n": 794,
+      "compradores": 8,
+      "efecto": 0.014,
+      "ic95": [
+       -0.5637,
+       0.5917
+      ],
+      "p": 0.902,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "INDUMENT TEXTIL Y CONFECCIONES",
+      "n": 314,
+      "compradores": 12,
+      "efecto": 0.05964,
+      "ic95": [
+       -0.4017,
+       0.5209
+      ],
+      "p": 0.7891,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "COMBUSTIBLES Y LUBRICANTES",
+      "n": 429,
+      "compradores": 6,
+      "efecto": 0.05661,
+      "ic95": [
+       -0.2803,
+       0.3935
+      ],
+      "p": 0.8041,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "LIBRERIA PAP. Y UTILES OFICINA",
+      "n": 469,
+      "compradores": 11,
+      "efecto": 0.05954,
+      "ic95": [
+       -0.4187,
+       0.5378
+      ],
+      "p": 0.8011,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "BAZAR Y MENAJE",
+      "n": 587,
+      "compradores": 9,
+      "efecto": -0.7512,
+      "ic95": [
+       -1.077,
+       -0.4252
+      ],
+      "p": 0.001999,
+      "p_corregida": 0.04598
+     },
+     {
+      "grupo": "ELEMENTOS DE LIMPIEZA",
+      "n": 441,
+      "compradores": 7,
+      "efecto": -0.2929,
+      "ic95": [
+       -0.9537,
+       0.3679
+      ],
+      "p": 0.2079,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "PROD. MEDICO/FARMACEUTICOS/LAB",
+      "n": 366,
+      "compradores": 16,
+      "efecto": -0.4572,
+      "ic95": [
+       -0.832,
+       -0.08246
+      ],
+      "p": 0.01049,
+      "p_corregida": 0.2099
+     }
+    ],
+    "cambia": true
+   },
+   "nro_saf": {
+    "p_homogeneidad": 0.001499,
+    "cambia": true,
+    "organismos": 6,
+    "con_p_corregida_menor_a_0,05": 1,
+    "minimo": -0.3729,
+    "maximo": 0.2812,
+    "destacados": [
+     {
+      "n": 3257,
+      "compradores": 1,
+      "efecto": -0.3729,
+      "ic95": null,
+      "p_corregida": 0.01349
+     }
+    ]
+   },
+   "tercio_monto": {
+    "p_homogeneidad": 0.9165,
+    "grupos": [
+     {
+      "grupo": "3",
+      "n": 3928,
+      "compradores": 52,
+      "efecto": -0.1089,
+      "ic95": [
+       -0.2704,
+       0.05269
+      ],
+      "p": 0.06897,
+      "p_corregida": 0.9655
+     },
+     {
+      "grupo": "2",
+      "n": 3982,
+      "compradores": 39,
+      "efecto": -0.131,
+      "ic95": [
+       -0.3272,
+       0.06532
+      ],
+      "p": 0.03748,
+      "p_corregida": 0.6202
+     },
+     {
+      "grupo": "1",
+      "n": 3811,
+      "compradores": 28,
+      "efecto": -0.1379,
+      "ic95": [
+       -0.2474,
+       -0.02844
+      ],
+      "p": 0.001999,
+      "p_corregida": 0.04598
+     }
+    ],
+    "cambia": false
+   },
+   "anios": {
+    "p_homogeneidad": 0.1329,
+    "grupos": [
+     {
+      "grupo": "2019-2021",
+      "n": 6591,
+      "compradores": 63,
+      "efecto": -0.1618,
+      "ic95": [
+       -0.2721,
+       -0.05154
+      ],
+      "p": 0.0004998,
+      "p_corregida": 0.01349
+     },
+     {
+      "grupo": "2022-2023",
+      "n": 3499,
+      "compradores": 47,
+      "efecto": -0.1887,
+      "ic95": [
+       -0.3979,
+       0.02044
+      ],
+      "p": 0.0004998,
+      "p_corregida": 0.01349
+     },
+     {
+      "grupo": "2024-2026",
+      "n": 3637,
+      "compradores": 37,
+      "efecto": -0.03807,
+      "ic95": [
+       -0.1914,
+       0.1153
+      ],
+      "p": 0.5577,
+      "p_corregida": 1.0
+     }
+    ],
+    "cambia": false
+   },
+   "modalidad": {
+    "p_homogeneidad": 0.2784,
+    "grupos": [
+     {
+      "grupo": "Orden de compra abierta",
+      "n": 4243,
+      "compradores": 12,
+      "efecto": -0.08355,
+      "ic95": [
+       -0.2546,
+       0.08749
+      ],
+      "p": 0.1384,
+      "p_corregida": 1.0
+     },
+     {
+      "grupo": "Sin Modalidad",
+      "n": 9484,
+      "compradores": 72,
+      "efecto": -0.1566,
+      "ic95": [
+       -0.3044,
+       -0.008848
+      ],
+      "p": 0.0004998,
+      "p_corregida": 0.01349
+     }
+    ],
+    "cambia": false
+   }
+  },
+  "dml": {
+   "n_total": 56275,
+   "n": 18788,
+   "fuera_de_soporte": 37487,
+   "efecto": -0.06965,
+   "error_estandar": 0.0322,
+   "ic95": [
+    -0.1328,
+    -0.006526
+   ],
+   "r2_resultado": 0.3832,
+   "r2_tratamiento": 0.7942,
+   "entre_semillas": [
+    -0.07186,
+    -0.06475
+   ],
+   "coincide": true
+  }
+ }
+}

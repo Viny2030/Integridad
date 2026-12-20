@@ -1,0 +1,3 @@
+-r requirements.txt
+# Solo para tareas/estimar_causal_ampliacion.py; el sitio no lo usa.
+scikit-learn==1.10.0
