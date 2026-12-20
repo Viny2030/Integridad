@@ -107,7 +107,10 @@ def leer_convocatorias(ruta: str) -> pd.DataFrame:
     df = _leer_csv(ruta, COLUMNAS_CONVOCATORIAS)
     df["fecha_publicacion"] = _fecha(df["fecha_publicacion"])
     df["fecha_apertura"] = _fecha(df["fecha_apertura"])
-    df["monto_estimado"] = _numero(df["monto_estimado"])
+    # viene en centavos, sin separador ("59348740" = $593.487,40); el de
+    # Adjudicaciones trae punto decimal. Verificado 2026-12-20 contra la pagina
+    # de detalle y contra los topes: las compulsas cortan en 1.000 modulos.
+    df["monto_estimado"] = _numero(df["monto_estimado"]) / 100
     return df
 
 

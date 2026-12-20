@@ -29,7 +29,7 @@ def test_convocatorias_renombra_y_parsea_fechas_y_montos(tmp_path):
     fila = df.iloc[0]
     assert fila["numero_procedimiento"] == "66-0029-CDI21"
     assert fila["fecha_publicacion"] == pd.Timestamp("2021-05-03 10:00")
-    assert fila["monto_estimado"] == 152937100
+    assert fila["monto_estimado"] == 1529371.00  # el CSV lo trae en centavos
     assert "Etapa" not in df.columns  # solo las columnas usadas
 
 
