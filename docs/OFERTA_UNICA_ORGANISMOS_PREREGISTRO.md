@@ -53,3 +53,28 @@ Los procesos ya leídos en la muestra anterior se reusan si caen en el sorteo.
 
 Una sola oferta indica poca competencia, no corrupción. Tampoco R_C la indica:
 la contratación directa es un procedimiento legal.
+
+## Agregado: hasta 100 procesos por organismo
+
+Escrito el 2026-12-20, después de leer la muestra de 30 y antes de leer esta.
+Con 30 procesos la oferta única distinguía poco entre organismos (el ajuste
+pesaba 62% el promedio común). Se amplía a **hasta 100 por organismo**, con el
+mismo orden al azar: los 30 ya leídos quedan incluidos. 59 de los 77 organismos
+tienen menos de 100 procesos elegibles, así que en ellos se leen todos
+(4.512 procesos en total).
+
+Mismas medidas y misma comparación (Spearman con IC, los 10 más altos). La
+comparación por franjas no se repite: con la muestra de 30 se vio que no sirve,
+porque la oferta única no llega a la escala de las franjas del IRI. En su lugar
+se informa el **orden**: cuántos organismos quedan en el tercio superior con una
+medida y no con la otra.
+
+Además, cuánta de la diferencia entre organismos es real: la fuerza del prior
+del ajuste comparada con la cantidad de procesos por organismo. La oferta única
+se considera candidata a reemplazar a R_C solo si:
+
+1. el ajuste pesa menos de 50% el promedio común en el organismo típico, y
+2. al menos 10 organismos tienen un IC 95% que queda entero por encima o por
+   debajo de la oferta única del conjunto.
+
+Si no se cumplen, se informa como dato descriptivo y no como componente.

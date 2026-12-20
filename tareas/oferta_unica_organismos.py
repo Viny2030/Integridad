@@ -31,6 +31,14 @@ RUTA_CSV = os.path.join(_DIR, "oferta_unica_organismos.csv")
 RUTA_JSON = os.path.join(_DIR, "oferta_unica_organismos.json")
 
 
+def rutas(por_organismo: int) -> tuple:
+    """Salidas de una corrida: las de 30 conservan su nombre original."""
+    if por_organismo == 30:
+        return RUTA_CSV, RUTA_JSON
+    base = os.path.join(_DIR, f"oferta_unica_organismos_{por_organismo}")
+    return base + ".csv", base + ".json"
+
+
 def procesos_iri(adj: pd.DataFrame) -> pd.DataFrame:
     """Un proceso por fila, con el SAF y la directa, igual que connector.py."""
     d = adj.copy()
@@ -54,10 +62,11 @@ def elegibles(p: pd.DataFrame) -> pd.DataFrame:
     return p[~simple & (p["Tipo de Operación"] == "Proceso de Compra")]
 
 
-def sortear(e: pd.DataFrame) -> pd.DataFrame:
-    """Hasta POR_ORGANISMO por SAF: orden al azar y los primeros de cada uno."""
+def sortear(e: pd.DataFrame, por_organismo: int = POR_ORGANISMO) -> pd.DataFrame:
+    """Hasta por_organismo por SAF: orden al azar y los primeros de cada uno.
+    Con el mismo orden, la muestra de 100 contiene a la de 30."""
     mezcla = e.sort_values("Número Procedimiento").sample(frac=1, random_state=SEMILLA)
-    return mezcla.groupby("saf").head(POR_ORGANISMO).reset_index(drop=True)
+    return mezcla.groupby("saf").head(por_organismo).reset_index(drop=True)
 
 
 def ajustar(k: np.ndarray, n: np.ndarray) -> tuple:
@@ -126,21 +135,23 @@ def analizar(m: pd.DataFrame, rc: pd.Series, nombres: pd.Series) -> dict:
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--analizar", action="store_true", help="no consulta COMPR.AR")
+    ap.add_argument("--por-organismo", type=int, default=POR_ORGANISMO)
     args = ap.parse_args(argv)
+    ruta_csv, ruta_json = rutas(args.por_organismo)
     adj = pd.read_csv(RUTA_ADJ, sep=";", encoding="utf-8-sig", dtype=str)
     p = procesos_iri(adj)
     nombres = p.groupby("saf")["organismo"].agg(lambda x: x.value_counts().index[0])
     if not args.analizar:
-        mu = sortear(elegibles(p))
+        mu = sortear(elegibles(p), args.por_organismo)
         leido = pd.DataFrame(comprar_ofertas.leer_ofertas(mu["Número Procedimiento"].tolist()))
         mu = mu.rename(columns={"Número Procedimiento": "numero_procedimiento",
                                 "Tipo de Procedimiento": "tipo_procedimiento"})
         mu = mu.merge(leido, on="numero_procedimiento")
         mu[["numero_procedimiento", "saf", "tipo_procedimiento", "estado", "participantes",
-            "ofertas_confirmadas"]].to_csv(RUTA_CSV, index=False)
-    m = pd.read_csv(RUTA_CSV, dtype={"saf": str})
-    res = {"semilla": SEMILLA, "por_organismo_max": POR_ORGANISMO, **analizar(m, r_c(p), nombres)}
-    with open(RUTA_JSON, "w", encoding="utf-8") as f:
+            "ofertas_confirmadas"]].to_csv(ruta_csv, index=False)
+    m = pd.read_csv(ruta_csv, dtype={"saf": str})
+    res = {"semilla": SEMILLA, "por_organismo_max": args.por_organismo, **analizar(m, r_c(p), nombres)}
+    with open(ruta_json, "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, indent=1, default=lambda o: o.item())
     resumen = {k: v for k, v in res.items() if k != "por_organismo"}
     print(json.dumps(resumen, ensure_ascii=False, indent=1, default=lambda o: o.item()))
