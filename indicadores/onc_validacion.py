@@ -12,8 +12,9 @@ onc_integridad.py, siguiendo D2.2 (iMonitor 2.0, GTI 2025):
 
   - validar_indicadores(): secciones 6.4 y 6.7. D2.2 valida cada indicador
     contra single bidding y contra los demas antes de sumarlo al indice
-    compuesto. COMPR.AR no publica la cantidad de ofertas, asi que la
-    validacion contra single bidding no es posible; lo que si se puede es:
+    compuesto. El CSV de COMPR.AR no trae la cantidad de ofertas, asi que aca
+    no hay validacion contra single bidding (hay una muestra leida de las
+    paginas en docs/OFERTA_UNICA.md); lo que si se puede es:
       * correlacion entre indicadores (Spearman, por proceso): un par con
         |r| >= UMBRAL_COLINEALIDAD mide lo mismo dos veces y pesa doble en
         el promedio; una correlacion negativa marcada va contra lo esperado
@@ -205,7 +206,7 @@ def validar_indicadores(procesos: pd.DataFrame, indicadores: list, roja: pd.Data
         por_indicador[c] = info
 
     return {
-        "criterio": "D2.2 secciones 6.4 y 6.7. Sin cantidad de ofertas en COMPR.AR no hay validacion contra "
+        "criterio": "D2.2 secciones 6.4 y 6.7. Sin cantidad de ofertas en el CSV de COMPR.AR no hay validacion contra "
                     "single bidding; se mide la correlacion entre indicadores (Spearman, por proceso) y el "
                     "poder de discriminacion de cada uno.",
         "umbrales": {"colinealidad_abs": UMBRAL_COLINEALIDAD, "correlacion_negativa": UMBRAL_CORRELACION_NEGATIVA,

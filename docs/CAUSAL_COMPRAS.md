@@ -113,8 +113,10 @@ Lo que se deduce de él:
   dice nada de la adjudicación simple ni de la licitación pública.
 - De 56.275 procesos adjudicados, 13.727 tienen con quién compararse dentro de su
   estrato exacto (73 compradores). La regresión usa todos.
-- COMPR.AR no publica la cantidad de ofertas: "gana un conocido" y "cuántos
-  ganan" son aproximaciones a la competencia.
+- El CSV abierto no trae la cantidad de ofertas: "gana un conocido" y "cuántos
+  ganan" son aproximaciones a la competencia. (Corregido el 2026-12-20: antes
+  decía que COMPR.AR no la publica. La página de cada proceso sí la muestra, ver
+  `OFERTA_UNICA.md`. Este análisis no la usa.)
 - Cerca del 78% de los procesos comparados los gana un proveedor conocido. Con
   una base tan alta, la medida distingue mal diferencias chicas.
 - Los límites de Lee de H1 son sobre la estimación puntual, sin sumar el error

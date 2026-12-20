@@ -26,7 +26,7 @@ NODOS = {
     "captura": (False, "Relacion previa o acuerdo entre comprador y proveedor"),
     "procedimiento": (True, "Tipo de procedimiento (tratamiento)"),
     "difusion": (True, "Dias habiles de publicacion e invitaciones"),
-    "oferentes": (False, "Cantidad de ofertas: COMPR.AR no la publica"),
+    "oferentes": (False, "Cantidad de ofertas: no esta en el CSV abierto, solo en la pagina de cada proceso"),
     "adjudicado": (True, "El proceso termino en adjudicacion"),
     "recurrencia": (True, "Gana un proveedor que ya le vendia a ese comprador"),
     "concentracion": (True, "HHI anual del comprador"),

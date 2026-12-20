@@ -69,7 +69,9 @@ Investigacion directa del codigo fuente de gob_bo_comprar_tgn (no solo su
 API publica /api/licitaciones/datos), para descartar que "oferente unico"
 o "mercados por rubro" estuvieran calculados ahi pero no expuestos.
 
-- Oferente unico: no existe en ningun lado del repo. El scraper de BORA
+- Oferente unico: desde el 2026-12-20 hay un lector de "Ofertas confirmadas"
+  en la pagina de cada proceso de COMPR.AR (fuentes/comprar_ofertas.py) y una
+  muestra de 200 (docs/OFERTA_UNICA.md); no alimenta ningun indicador. El scraper de BORA
   (diario.py::extraer_bora_licitaciones) y el de Comprar.gob.ar
   (diario.py::extraer_comprar) no extraen cantidad de ofertas por proceso
   porque esa columna no esta en el HTML que scrapean. El unico indicador
@@ -234,7 +236,7 @@ quedar por debajo por los empates.
   Benford, participacion ni mercados (antes solo se excluian de
   convocatorias).
 - Validacion (6.4 y 6.7), en `/api/onc/validacion`. Sin cantidad de
-  ofertas no hay validacion contra single bidding; se mide la correlacion
+  ofertas en el CSV no hay validacion contra single bidding; se mide la correlacion
   de Spearman entre indicadores y cuanto discrimina cada uno. Ningun par
   es colineal (todas |r| < 0,2): cada indicador aporta informacion propia.
   Dos discriminan poco: participacion del proveedor (ind. 8, puntaje

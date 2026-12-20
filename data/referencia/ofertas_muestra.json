@@ -1,0 +1,184 @@
+{
+ "periodo": [
+  "2024-09-01",
+  "2026-06-30"
+ ],
+ "semilla": 20261220,
+ "modulo": 40000,
+ "lectura": {
+  "pedidos": 200,
+  "con_dato": 200,
+  "estados": {
+   "ok": 200
+  }
+ },
+ "poblacion": {
+  "privada": 11030,
+  "compulsa": 7726,
+  "publica": 5156
+ },
+ "sin_ofertas": {
+  "privada": {
+   "procesos": 50,
+   "sin_ofertas": 4
+  },
+  "compulsa": {
+   "procesos": 50,
+   "sin_ofertas": 2
+  },
+  "publica": {
+   "procesos": 50,
+   "sin_ofertas": 0
+  }
+ },
+ "mediana_ofertas": {
+  "compulsa": 3.0,
+  "privada": 4.0,
+  "publica": 5.0
+ },
+ "oferta_unica": {
+  "privada": {
+   "una_sola": 12,
+   "procesos": 46,
+   "parte": 0.2608695652173913,
+   "ic95": [
+    0.15600886380716408,
+    0.40259153646611245
+   ]
+  },
+  "compulsa": {
+   "una_sola": 11,
+   "procesos": 48,
+   "parte": 0.22916666666666666,
+   "ic95": [
+    0.13307826208858892,
+    0.3653926420668379
+   ]
+  },
+  "publica": {
+   "una_sola": 7,
+   "procesos": 50,
+   "parte": 0.14,
+   "ic95": [
+    0.0695083338917044,
+    0.2618619382368978
+   ]
+  }
+ },
+ "oferta_unica_ponderada": 0.2230913322558951,
+ "parte_del_marco_por_procedimiento": {
+  "privada": 0.4612746738039478,
+  "compulsa": 0.3231013716962195,
+  "publica": 0.2156239544998327
+ },
+ "alertas": {
+  "contratacion_directa": {
+   "con_alerta": {
+    "una_sola": 11,
+    "procesos": 48,
+    "parte": 0.22916666666666666,
+    "ic95": [
+     0.13307826208858892,
+     0.3653926420668379
+    ]
+   },
+   "sin_alerta": {
+    "una_sola": 19,
+    "procesos": 96,
+    "parte": 0.19791666666666666,
+    "ic95": [
+     0.13052733110154946,
+     0.2885516702484043
+    ]
+   },
+   "diferencia": 0.03125,
+   "ic95": [
+    -0.1008396868367169,
+    0.18323302182032056
+   ],
+   "p_fisher": 0.6686169648223798,
+   "coincide": false
+  },
+  "proveedor_repetido": {
+   "con_alerta": {
+    "una_sola": 14,
+    "procesos": 87,
+    "parte": 0.16091954022988506,
+    "ic95": [
+     0.09834644360168758,
+     0.2521703718856522
+    ]
+   },
+   "sin_alerta": {
+    "una_sola": 6,
+    "procesos": 28,
+    "parte": 0.21428571428571427,
+    "ic95": [
+     0.10212460273388577,
+     0.3953858580886689
+    ]
+   },
+   "diferencia": -0.05336617405582922,
+   "ic95": [
+    -0.24497163981057374,
+    0.09122576632264029
+   ],
+   "p_fisher": 0.5693581611025109,
+   "coincide": false
+  },
+  "bajo_el_tope_compulsa": {
+   "con_alerta": {
+    "una_sola": 4,
+    "procesos": 25,
+    "parte": 0.16,
+    "ic95": [
+     0.06403451412098321,
+     0.3465362177560826
+    ]
+   },
+   "sin_alerta": {
+    "una_sola": 11,
+    "procesos": 48,
+    "parte": 0.22916666666666666,
+    "ic95": [
+     0.13307826208858892,
+     0.3653926420668379
+    ]
+   },
+   "diferencia": -0.06916666666666665,
+   "ic95": [
+    -0.23580066936036612,
+    0.1406636029063981
+   ],
+   "p_fisher": 0.5568084912833494,
+   "coincide": false
+  },
+  "bajo_el_tope_privada": {
+   "con_alerta": {
+    "una_sola": 5,
+    "procesos": 24,
+    "parte": 0.20833333333333334,
+    "ic95": [
+     0.0924482529436571,
+     0.40470453421128416
+    ]
+   },
+   "sin_alerta": {
+    "una_sola": 12,
+    "procesos": 46,
+    "parte": 0.2608695652173913,
+    "ic95": [
+     0.15600886380716408,
+     0.40259153646611245
+    ]
+   },
+   "diferencia": -0.052536231884057955,
+   "ic95": [
+    -0.2356058060670583,
+    0.17007871647856512
+   ],
+   "p_fisher": 0.7720701413561178,
+   "coincide": false
+  }
+ }
+}
