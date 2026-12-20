@@ -70,6 +70,18 @@ ARISTAS = {
     ("recurrencia", "concentracion"): "Repetir proveedor concentra el gasto",
 }
 
+# Corregido el 2026-12-20: el grafo original daba estos pares por independientes
+# y los datos lo contradicen (docs/CAUSAL_AMPLIACION.md, A). Los datos dicen que
+# hay relacion, no en que sentido: el sentido tambien es un supuesto.
+AGREGADAS = {
+    ("periodo", "modalidad"): "El uso de la orden abierta cambia con los anios",
+    ("periodo", "historial"): "El padron se fue llenando: antes habia menos pasado que mirar",
+    ("historial", "modalidad"): "El historial es anterior; con proveedores habituales conviene la orden abierta",
+    ("modalidad", "monto"): "La orden abierta estima lo que se va a comprar en todo un periodo",
+}
+ORIGINALES = tuple(ARISTAS)     # las que se pusieron a prueba
+ARISTAS.update(AGREGADAS)
+
 # lo que controla el estimador principal (causal/compras.py: columna estrato)
 AJUSTE = ("organismo", "periodo", "rubro", "modalidad", "monto")
 

@@ -1,9 +1,14 @@
 """causal/ampliacion.py sobre datos inventados donde se conoce la respuesta."""
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
 
 from causal import ampliacion as am
+
+RAIZ = Path(__file__).resolve().parent.parent
 
 
 def _muestra(efecto_a=0.0, efecto_b=0.0, n=6000, semilla=1):
@@ -55,7 +60,7 @@ def test_r2_parcial_descuenta_los_estratos():
 
 def test_las_predicciones_salen_del_grafo():
     for clave, y, x, dado in am.PREDICCIONES:
-        assert am.dag.d_separados(list(am.dag.ARISTAS), y, x, dado), clave
+        assert am.dag.d_separados(list(am.dag.ORIGINALES), y, x, dado), clave
 
 
 def test_coincide():
@@ -76,6 +81,18 @@ def test_dml_recupera_un_efecto_conocido():
 
 def test_corregir_agrega_flechas_sin_ciclos():
     latentes = [n for n, (obs, _) in am.dag.NODOS.items() if not obs]
-    antes = am.dag.confusores_abiertos(list(am.dag.ARISTAS), am.dag.TRATAMIENTO, am.dag.RESULTADO, am.dag.AJUSTE, latentes)
+    antes = am.dag.confusores_abiertos(list(am.dag.ORIGINALES), am.dag.TRATAMIENTO, am.dag.RESULTADO, am.dag.AJUSTE, latentes)
     r = am.corregir([["monto", "modalidad"], ["historial", "periodo"]], antes, latentes)
     assert r["flechas_agregadas"] == 2 and 1 <= r["versiones_sin_ciclos"] <= 4
+
+
+def test_el_grafo_corregido_ya_no_predice_lo_que_los_datos_contradicen():
+    r = json.loads((RAIZ / "data" / "causal" / "compras_ampliacion.json").read_text(encoding="utf-8"))["grafo"]
+    contradichos = {frozenset(p["variables"]) for p in r["pruebas"] if p["contradicho"]}
+    assert contradichos == {frozenset(a) for a in am.dag.AGREGADAS}
+    assert r["corregido"]["mismos_confusores_abiertos"]
+
+
+def test_el_json_publicado_tiene_el_grafo_actual():
+    publicado = json.loads((RAIZ / "data" / "causal" / "compras.json").read_text(encoding="utf-8"))["dag"]
+    assert publicado == am.dag.exportar()
