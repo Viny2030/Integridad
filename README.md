@@ -9,9 +9,16 @@ en ningun otro repo del ecosistema (comprar., contratos., monitor., decla.).
 Todo dato externo se consume SOLO LECTURA, via API publica o scraping propio.
 
 ## Integracion con el Mapa de Transparencia
-En enero se integra al Mapa de Transparencia como la plataforma numero 12
-del ecosistema (junto a Comprar, Contratos, Jefatura, Monitor IRI, MEACI,
-Ajuste, Decla, Justicia, Diputados, Senadores y Vectores). Desarrollado aca.
+Hoy el Mapa ya publica en `/inferencia` los analisis calculados aca (inferencia
+causal de compras y de la puerta giratoria, oferta unica por organismo y su
+prediccion): su generador lee, en solo lectura, los JSON de `data/causal/` y
+`data/referencia/`, y falla si cambia un veredicto, para que los textos no
+queden desactualizados.
+
+El sitio propio todavia no esta desplegado (ver mas abajo). Esta previsto
+integrarlo en enero al Mapa como la plataforma numero 12 del ecosistema (junto
+a Comprar, Contratos, Jefatura, Monitor IRI, MEACI, Ajuste, Decla, Justicia,
+Diputados, Senadores y Vectores). Desarrollado aca.
 
 ## Sitio
 `/` sirve una sola pagina (`templates/index.html`, `static/integridad.css`,
