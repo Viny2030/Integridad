@@ -1,3 +1,7 @@
+import pytest
+
+pytest.importorskip("sklearn", reason="requiere scikit-learn (requirements-causal.txt)")
+
 from tareas.prediccion_embeddings import veredictos
 
 
