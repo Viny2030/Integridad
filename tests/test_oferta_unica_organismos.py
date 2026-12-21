@@ -53,3 +53,15 @@ def test_franjas_y_spearman():
     assert [t.franja(v) for v in (29.9, 30, 59.9, 60)] == ["baja", "media", "media", "alta"]
     rho, ic = t.spearman_ic([1, 2, 3, 4, 5, 6], [2, 4, 6, 8, 10, 12], repeticiones=50)
     assert rho == 1.0 and ic[0] <= ic[1]
+
+
+def test_veredictos_de_la_prediccion_siguen_la_regla():
+    pytest = __import__("pytest")
+    pytest.importorskip("sklearn")
+    from tareas import prediccion_oferta_unica as t
+    base = {"M0": {"auc": 0.70, "ic95": [0.60, 0.80]},
+            "M1": {"diferencia_con_M0": 0.03, "diferencia_ic95": [0.01, 0.05]},
+            "M2": {"diferencia_con_M0": 0.03, "diferencia_ic95": [-0.01, 0.07]}}
+    assert t.veredictos(base) == {"se_anticipa_con_datos": True, "M1_mejora": True, "M2_mejora": False}
+    base["M0"] = {"auc": 0.58, "ic95": [0.50, 0.66]}
+    assert t.veredictos(base)["se_anticipa_con_datos"] is False
