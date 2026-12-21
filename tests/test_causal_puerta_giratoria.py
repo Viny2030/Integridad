@@ -105,3 +105,10 @@ def test_pocos_pares_no_se_estima():
     panel, primeros = _mercado(2.0)
     r = pg.analizar_resultado(panel, primeros.head(5), "participacion")
     assert r == {"pares_tratados": 5, "veredicto": "no se estima", "fallan": ["pares_minimos"]}
+
+
+def test_el_grafo_predice_18_independencias_y_6_son_de_diseno():
+    from tareas import probar_grafo_decla as t
+    todas = t.predicciones()
+    assert len(todas) == 18
+    assert sum("via" not in p[:2] for p in todas) == 6
