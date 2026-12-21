@@ -50,3 +50,43 @@ procesos con una sola oferta de 30; el Hospital Posadas, 15% de directas y 10 de
 - La oferta única tampoco puede reemplazar a R_C tal como está: con esta muestra
   no separa organismos con suficiente precisión. Para hacerlo harían falta unos
   100 procesos por organismo (unas 7.700 lecturas).
+
+## Resultado con hasta 100 procesos por organismo
+
+Leído el 2026-12-21, con el agregado del preregistro (escrito antes de leer).
+Datos: `data/referencia/oferta_unica_organismos_100.csv` y `.json`. Se leyeron
+4.512 procesos de los 77 organismos, sin error; 59 organismos tienen menos de
+100 elegibles y se leyeron todos (mediana 51 procesos por organismo).
+
+**Oferta única en el conjunto: 16,8%.** Por organismo: de 0% a 38% cruda, de 11%
+a 26% ajustada.
+
+| | Con 30 | Con 100 |
+|---|---|---|
+| Spearman con R_C | -0,08 (IC -0,28 a 0,14) | **-0,04** (IC -0,25 a 0,18) |
+| Organismos en común entre los 10 más altos | 1 de 10 | **1 de 10** |
+
+### La regla del preregistro
+
+1. **El ajuste debe pesar menos de 50% el promedio común: NO se cumple.** En el
+   organismo típico (51 procesos) pesa 63%; va de 47% (con 100 procesos) a 85%
+   (con pocos). Como 59 organismos tienen menos de 100 procesos elegibles, leer
+   más no baja ese peso: es un límite de los datos, no de la lectura.
+2. **Al menos 10 organismos con IC fuera del promedio: se cumple justo.** Son 10:
+   7 por encima (Hospital Posadas 34%, Vitivinicultura 33%, Servicio
+   Meteorológico 38%, Riesgos del Trabajo, ANMAT, Biblioteca Nacional, Comisión
+   de Actividades Espaciales) y 3 por debajo (Servicio Geológico Minero 0%,
+   Migraciones 7%, Bienestar de la Policía 9%). Con 77 comparaciones al 95% se
+   esperan unos 4 falsos por azar, así que 10 es poco margen.
+
+La regla pedía las dos condiciones. **No se cumplen: la oferta única queda como
+dato descriptivo, no como componente del IRI.**
+
+### Qué se puede decir
+
+- R_C y la oferta única siguen sin ordenar igual a los organismos (Spearman
+  cercano a cero con ambas muestras). R_C mide el uso de contratación directa,
+  no competencia.
+- La oferta única distingue a unos 10 organismos de los 77; para el resto, la
+  diferencia con el promedio no se separa del ruido.
+- Una sola oferta indica poca competencia, no corrupción.
