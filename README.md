@@ -8,6 +8,11 @@ Este monitor es aislado y aditivo: no modifica ni depende de escribir
 en ningun otro repo del ecosistema (comprar., contratos., monitor., decla.).
 Todo dato externo se consume SOLO LECTURA, via API publica o scraping propio.
 
+## Integracion con el Mapa de Transparencia
+En enero se integra al Mapa de Transparencia como la plataforma numero 12
+del ecosistema (junto a Comprar, Contratos, Jefatura, Monitor IRI, MEACI,
+Ajuste, Decla, Justicia, Diputados, Senadores y Vectores). Desarrollado aca.
+
 ## Sitio
 `/` sirve una sola pagina (`templates/index.html`, `static/integridad.css`,
 `static/integridad.js`) con el mismo diseño que los demas sitios del
