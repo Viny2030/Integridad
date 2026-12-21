@@ -1,0 +1,1118 @@
+{
+ "semilla": 20261221,
+ "por_organismo_max": 30,
+ "lectura": {
+  "pedidos": 2190,
+  "con_dato": 2190,
+  "estados": {
+   "ok": 2190
+  }
+ },
+ "organismos": 77,
+ "organismos_comparados": 77,
+ "organismos_pocos_procesos": 0,
+ "oferta_unica_total": 0.159,
+ "prior": {
+  "alfa": 7.7,
+  "beta": 40.62
+ },
+ "spearman": {
+  "rho": -0.076,
+  "ic95": [
+   -0.284,
+   0.138
+  ]
+ },
+ "cambian_de_franja": 53,
+ "franjas": {
+  "r_c": {
+   "alta": 28,
+   "media": 25,
+   "baja": 24
+  },
+  "oferta_unica": {
+   "baja": 77
+  }
+ },
+ "top10_en_comun": 1,
+ "por_organismo": [
+  {
+   "saf": "609",
+   "organismo": "609 - Instituto Nacional de Vitivinicultura",
+   "procesos_con_ofertas": 30,
+   "una_sola": 14,
+   "parte": 0.467,
+   "ic95": [
+    0.302,
+    0.639
+   ],
+   "ajustada": 0.277,
+   "r_c": 92.2,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "452",
+   "organismo": "452 - Servicio Metereológico Nacional",
+   "procesos_con_ofertas": 24,
+   "una_sola": 9,
+   "parte": 0.375,
+   "ic95": [
+    0.212,
+    0.573
+   ],
+   "ajustada": 0.231,
+   "r_c": 29.2,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "908",
+   "organismo": "908 - Hospital Nacional Profesor Alejandro Posadas",
+   "procesos_con_ofertas": 30,
+   "una_sola": 10,
+   "parte": 0.333,
+   "ic95": [
+    0.192,
+    0.512
+   ],
+   "ajustada": 0.226,
+   "r_c": 15.1,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "904",
+   "organismo": "904 - Administración Nacional de Medicamentos; Alimentos y Tecnología Médica - ANMAT",
+   "procesos_con_ofertas": 30,
+   "una_sola": 10,
+   "parte": 0.333,
+   "ic95": [
+    0.192,
+    0.512
+   ],
+   "ajustada": 0.226,
+   "r_c": 50.8,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "330",
+   "organismo": "330 - SECRETARIA DE EDUCACIÓN – MINISTERIO DE CAPITAL HUMANO",
+   "procesos_con_ofertas": 30,
+   "una_sola": 9,
+   "parte": 0.3,
+   "ic95": [
+    0.167,
+    0.479
+   ],
+   "ajustada": 0.213,
+   "r_c": 43.1,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "852",
+   "organismo": "852 - Superintendencia de Riesgos del Trabajo",
+   "procesos_con_ofertas": 30,
+   "una_sola": 9,
+   "parte": 0.3,
+   "ic95": [
+    0.167,
+    0.479
+   ],
+   "ajustada": 0.213,
+   "r_c": 42.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "671",
+   "organismo": "671 - JUNTA DE SEGURIDAD EN EL TRANSPORTE",
+   "procesos_con_ofertas": 24,
+   "una_sola": 7,
+   "parte": 0.292,
+   "ic95": [
+    0.149,
+    0.492
+   ],
+   "ajustada": 0.203,
+   "r_c": 40.0,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "207",
+   "organismo": "207 - Ente Nacional de Comunicaciones",
+   "procesos_con_ofertas": 30,
+   "una_sola": 8,
+   "parte": 0.267,
+   "ic95": [
+    0.142,
+    0.444
+   ],
+   "ajustada": 0.2,
+   "r_c": 33.9,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "107",
+   "organismo": "107 - Administración de Parques Nacionales",
+   "procesos_con_ofertas": 30,
+   "una_sola": 8,
+   "parte": 0.267,
+   "ic95": [
+    0.142,
+    0.444
+   ],
+   "ajustada": 0.2,
+   "r_c": 2.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "114",
+   "organismo": "114 - Instituto Nacional de Asociativismo y Economía Social",
+   "procesos_con_ofertas": 30,
+   "una_sola": 8,
+   "parte": 0.267,
+   "ic95": [
+    0.142,
+    0.444
+   ],
+   "ajustada": 0.2,
+   "r_c": 27.5,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "350",
+   "organismo": "350 - Secretaría de Trabajo; Empleo y Seguridad Social",
+   "procesos_con_ofertas": 30,
+   "una_sola": 8,
+   "parte": 0.267,
+   "ic95": [
+    0.142,
+    0.444
+   ],
+   "ajustada": 0.2,
+   "r_c": 19.5,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "604",
+   "organismo": "604 - Dirección Nacional de Vialidad",
+   "procesos_con_ofertas": 30,
+   "una_sola": 8,
+   "parte": 0.267,
+   "ic95": [
+    0.142,
+    0.444
+   ],
+   "ajustada": 0.2,
+   "r_c": 75.3,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "112",
+   "organismo": "112 - Autoridad Regulatoria Nuclear",
+   "procesos_con_ofertas": 30,
+   "una_sola": 7,
+   "parte": 0.233,
+   "ic95": [
+    0.118,
+    0.409
+   ],
+   "ajustada": 0.188,
+   "r_c": 25.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "906",
+   "organismo": "906 - Administración Nacional de Laboratorios e Institutos de Salud “Dr. Carlos Malbrán",
+   "procesos_con_ofertas": 30,
+   "una_sola": 7,
+   "parte": 0.233,
+   "ic95": [
+    0.118,
+    0.409
+   ],
+   "ajustada": 0.188,
+   "r_c": 69.1,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "200",
+   "organismo": "200 - Registro Nacional de las Personas",
+   "procesos_con_ofertas": 30,
+   "una_sola": 7,
+   "parte": 0.233,
+   "ic95": [
+    0.118,
+    0.409
+   ],
+   "ajustada": 0.188,
+   "r_c": 34.4,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "321",
+   "organismo": "321 - Instituto Nacional de Estadísticas y Censos",
+   "procesos_con_ofertas": 30,
+   "una_sola": 7,
+   "parte": 0.233,
+   "ic95": [
+    0.118,
+    0.409
+   ],
+   "ajustada": 0.188,
+   "r_c": 18.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "382",
+   "organismo": "382 - Policia de Seguridad Aeroportuaria",
+   "procesos_con_ofertas": 28,
+   "una_sola": 6,
+   "parte": 0.214,
+   "ic95": [
+    0.102,
+    0.395
+   ],
+   "ajustada": 0.18,
+   "r_c": 41.4,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "556",
+   "organismo": "556 - Autoridad de Cuenca Matanza Riachuelo",
+   "procesos_con_ofertas": 18,
+   "una_sola": 4,
+   "parte": 0.222,
+   "ic95": [
+    0.09,
+    0.452
+   ],
+   "ajustada": 0.176,
+   "r_c": 37.5,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "602",
+   "organismo": "602 - Comisión Nacional de Valores",
+   "procesos_con_ofertas": 30,
+   "una_sola": 6,
+   "parte": 0.2,
+   "ic95": [
+    0.095,
+    0.373
+   ],
+   "ajustada": 0.175,
+   "r_c": 48.8,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "310",
+   "organismo": "310 - Ministerio de Salud",
+   "procesos_con_ofertas": 30,
+   "una_sola": 6,
+   "parte": 0.2,
+   "ic95": [
+    0.095,
+    0.373
+   ],
+   "ajustada": 0.175,
+   "r_c": 60.0,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "357",
+   "organismo": "357 - Ministerio de Economía",
+   "procesos_con_ofertas": 30,
+   "una_sola": 6,
+   "parte": 0.2,
+   "ic95": [
+    0.095,
+    0.373
+   ],
+   "ajustada": 0.175,
+   "r_c": 18.9,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "250",
+   "organismo": "250 - Caja de Retiros Jubilaciones y Pensiones de la Policía Federal",
+   "procesos_con_ofertas": 30,
+   "una_sola": 6,
+   "parte": 0.2,
+   "ic95": [
+    0.095,
+    0.373
+   ],
+   "ajustada": 0.175,
+   "r_c": 69.8,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "914",
+   "organismo": "914 - Superintendencia de Servicios de Salud",
+   "procesos_con_ofertas": 30,
+   "una_sola": 6,
+   "parte": 0.2,
+   "ic95": [
+    0.095,
+    0.373
+   ],
+   "ajustada": 0.175,
+   "r_c": 60.7,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "349",
+   "organismo": "349 - Procuración del Tesoro de la Nación",
+   "procesos_con_ofertas": 22,
+   "una_sola": 4,
+   "parte": 0.182,
+   "ic95": [
+    0.073,
+    0.385
+   ],
+   "ajustada": 0.166,
+   "r_c": 61.5,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "121",
+   "organismo": "121 - Banco Nacional de Datos Genéticos",
+   "procesos_con_ofertas": 23,
+   "una_sola": 4,
+   "parte": 0.174,
+   "ic95": [
+    0.07,
+    0.371
+   ],
+   "ajustada": 0.164,
+   "r_c": 48.0,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "903",
+   "organismo": "903 - Hospital Nacional Dr Baldomero Sommer",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 24.4,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "106",
+   "organismo": "106 - Comisión Nacional de Actividades Espaciales",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 51.7,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "109",
+   "organismo": "109 - Sindicatura General de la Nación",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 81.0,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "113",
+   "organismo": "113 - Teatro Nacional Cervantes",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 88.9,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "343",
+   "organismo": "343 - Ministerio de Seguridad",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 33.0,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "301",
+   "organismo": "301 - Secretaria General de la Presidencia de la Nación",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 30.4,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "371",
+   "organismo": "371 - Estado Mayor Conjunto (EMCO)",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 20.9,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "370",
+   "organismo": "370 - Ministerio de Defensa",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 9.3,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "403",
+   "organismo": "403 - Superintendencia de Bienestar de la Policia Federal Argentina",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 8.4,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "375",
+   "organismo": "375 - Gendarmeria Nacional",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 81.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "622",
+   "organismo": "622 - Instituto Nacional de la Propiedad Industrial",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 66.7,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "661",
+   "organismo": "661 - Comisión Nacional de Regulación de Transporte",
+   "procesos_con_ofertas": 30,
+   "una_sola": 5,
+   "parte": 0.167,
+   "ic95": [
+    0.073,
+    0.336
+   ],
+   "ajustada": 0.162,
+   "r_c": 61.1,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "338",
+   "organismo": "338 - Secretaria Legal y Técnica",
+   "procesos_con_ofertas": 26,
+   "una_sola": 4,
+   "parte": 0.154,
+   "ic95": [
+    0.062,
+    0.335
+   ],
+   "ajustada": 0.157,
+   "r_c": 18.8,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "303",
+   "organismo": "303 - Secretaría de Políticas Integrales Sobre Drogas de la Nación Argentina  (SEDRONAR)",
+   "procesos_con_ofertas": 26,
+   "una_sola": 4,
+   "parte": 0.154,
+   "ic95": [
+    0.062,
+    0.335
+   ],
+   "ajustada": 0.157,
+   "r_c": 66.7,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "372",
+   "organismo": "372 - Instituto de Investigaciones Científicas y Técnicas para la Defensa",
+   "procesos_con_ofertas": 21,
+   "una_sola": 3,
+   "parte": 0.143,
+   "ic95": [
+    0.05,
+    0.346
+   ],
+   "ajustada": 0.154,
+   "r_c": 69.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "311",
+   "organismo": "311 - Secretaría Nacional de Niñez; Adolescencia y Familia",
+   "procesos_con_ofertas": 28,
+   "una_sola": 4,
+   "parte": 0.143,
+   "ic95": [
+    0.057,
+    0.315
+   ],
+   "ajustada": 0.153,
+   "r_c": 21.4,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "670",
+   "organismo": "670 - Unidad de Información Financiera",
+   "procesos_con_ofertas": 15,
+   "una_sola": 2,
+   "parte": 0.133,
+   "ic95": [
+    0.037,
+    0.379
+   ],
+   "ajustada": 0.153,
+   "r_c": 62.5,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "116",
+   "organismo": "116 - Biblioteca Nacional",
+   "procesos_con_ofertas": 30,
+   "una_sola": 4,
+   "parte": 0.133,
+   "ic95": [
+    0.053,
+    0.297
+   ],
+   "ajustada": 0.149,
+   "r_c": 65.2,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "905",
+   "organismo": "905 - Instituto Nacional Central Único Coordinador de Ablación e Implante",
+   "procesos_con_ofertas": 30,
+   "una_sola": 4,
+   "parte": 0.133,
+   "ic95": [
+    0.053,
+    0.297
+   ],
+   "ajustada": 0.149,
+   "r_c": 63.9,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "651",
+   "organismo": "651 - Ente Nacional Regulador del Gas",
+   "procesos_con_ofertas": 30,
+   "una_sola": 4,
+   "parte": 0.133,
+   "ic95": [
+    0.053,
+    0.297
+   ],
+   "ajustada": 0.149,
+   "r_c": 79.2,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "801",
+   "organismo": "801 - Instituto Nacional de Cine y Artes Audiovisuales - INCAA",
+   "procesos_con_ofertas": 30,
+   "una_sola": 4,
+   "parte": 0.133,
+   "ic95": [
+    0.053,
+    0.297
+   ],
+   "ajustada": 0.149,
+   "r_c": 76.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "909",
+   "organismo": "909 - Colonia Nacional Dr. Manuel Montes de Oca",
+   "procesos_con_ofertas": 30,
+   "una_sola": 4,
+   "parte": 0.133,
+   "ic95": [
+    0.053,
+    0.297
+   ],
+   "ajustada": 0.149,
+   "r_c": 59.3,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "470",
+   "organismo": "470 - Instituto de Ayuda Financiera para pago de Retiros y Pensiones Militares",
+   "procesos_con_ofertas": 30,
+   "una_sola": 4,
+   "parte": 0.133,
+   "ic95": [
+    0.053,
+    0.297
+   ],
+   "ajustada": 0.149,
+   "r_c": 71.2,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "674",
+   "organismo": "674 - ENTE NACIONAL REGULADOR DEL GAS Y LA ELECTRICIDAD",
+   "procesos_con_ofertas": 17,
+   "una_sola": 2,
+   "parte": 0.118,
+   "ic95": [
+    0.033,
+    0.343
+   ],
+   "ajustada": 0.149,
+   "r_c": 87.5,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "669",
+   "organismo": "669 - Administración Nacional de Aviación Civil",
+   "procesos_con_ofertas": 18,
+   "una_sola": 2,
+   "parte": 0.111,
+   "ic95": [
+    0.031,
+    0.328
+   ],
+   "ajustada": 0.146,
+   "r_c": 59.3,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "305",
+   "organismo": "305 - Jefatura de Gabinete de Ministros",
+   "procesos_con_ofertas": 27,
+   "una_sola": 3,
+   "parte": 0.111,
+   "ic95": [
+    0.039,
+    0.281
+   ],
+   "ajustada": 0.142,
+   "r_c": 24.1,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "317",
+   "organismo": "317 - Ministerio de Ambiente y Desarrollo Sostenible",
+   "procesos_con_ofertas": 21,
+   "una_sola": 2,
+   "parte": 0.095,
+   "ic95": [
+    0.027,
+    0.289
+   ],
+   "ajustada": 0.14,
+   "r_c": 27.3,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "332",
+   "organismo": "332 - Ministerio de Justicia y Derechos Humanos",
+   "procesos_con_ofertas": 29,
+   "una_sola": 3,
+   "parte": 0.103,
+   "ic95": [
+    0.036,
+    0.264
+   ],
+   "ajustada": 0.138,
+   "r_c": 33.3,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "623",
+   "organismo": "623 - Servicio Nacional de Sanidad y Calidad Agroalimentaria",
+   "procesos_con_ofertas": 30,
+   "una_sola": 3,
+   "parte": 0.1,
+   "ic95": [
+    0.035,
+    0.256
+   ],
+   "ajustada": 0.137,
+   "r_c": 25.7,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "374",
+   "organismo": "374 - Estado Mayor General del Ejercito",
+   "procesos_con_ofertas": 30,
+   "una_sola": 3,
+   "parte": 0.1,
+   "ic95": [
+    0.035,
+    0.256
+   ],
+   "ajustada": 0.137,
+   "r_c": 1.1,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "101",
+   "organismo": "101 - Fundación Miguel Lillo",
+   "procesos_con_ofertas": 30,
+   "una_sola": 3,
+   "parte": 0.1,
+   "ic95": [
+    0.035,
+    0.256
+   ],
+   "ajustada": 0.137,
+   "r_c": 84.8,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "105",
+   "organismo": "105 - Comisión Nacional de Energía Atómica",
+   "procesos_con_ofertas": 30,
+   "una_sola": 3,
+   "parte": 0.1,
+   "ic95": [
+    0.035,
+    0.256
+   ],
+   "ajustada": 0.137,
+   "r_c": 66.5,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "325",
+   "organismo": "325 - Ministerio del Interior",
+   "procesos_con_ofertas": 30,
+   "una_sola": 3,
+   "parte": 0.1,
+   "ic95": [
+    0.035,
+    0.256
+   ],
+   "ajustada": 0.137,
+   "r_c": 35.8,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "362",
+   "organismo": "362 - Ministerio de Desarrollo Productivo",
+   "procesos_con_ofertas": 30,
+   "una_sola": 3,
+   "parte": 0.1,
+   "ic95": [
+    0.035,
+    0.256
+   ],
+   "ajustada": 0.137,
+   "r_c": 41.3,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "379",
+   "organismo": "379 - Estado Mayor General de la Armada",
+   "procesos_con_ofertas": 30,
+   "una_sola": 3,
+   "parte": 0.1,
+   "ic95": [
+    0.035,
+    0.256
+   ],
+   "ajustada": 0.137,
+   "r_c": 9.4,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "380",
+   "organismo": "380 - Prefectura Naval Argentina",
+   "procesos_con_ofertas": 30,
+   "una_sola": 3,
+   "parte": 0.1,
+   "ic95": [
+    0.035,
+    0.256
+   ],
+   "ajustada": 0.137,
+   "r_c": 10.1,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "450",
+   "organismo": "450 - Instituto Geográfico Nacional",
+   "procesos_con_ofertas": 30,
+   "una_sola": 3,
+   "parte": 0.1,
+   "ic95": [
+    0.035,
+    0.256
+   ],
+   "ajustada": 0.137,
+   "r_c": 79.4,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "603",
+   "organismo": "603 - Superintendencia de Seguros de la Nación",
+   "procesos_con_ofertas": 23,
+   "una_sola": 2,
+   "parte": 0.087,
+   "ic95": [
+    0.024,
+    0.268
+   ],
+   "ajustada": 0.136,
+   "r_c": 51.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "205",
+   "organismo": "205 - Agencia de Administración de Bienes del Estado",
+   "procesos_con_ofertas": 30,
+   "una_sola": 2,
+   "parte": 0.067,
+   "ic95": [
+    0.018,
+    0.213
+   ],
+   "ajustada": 0.124,
+   "r_c": 12.1,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "201",
+   "organismo": "201 - Dirección Nacional de Migraciones",
+   "procesos_con_ofertas": 30,
+   "una_sola": 2,
+   "parte": 0.067,
+   "ic95": [
+    0.018,
+    0.213
+   ],
+   "ajustada": 0.124,
+   "r_c": 15.9,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "307",
+   "organismo": "307 - Ministerio de Relaciones Exteriores; Comercio Internacional y Culto",
+   "procesos_con_ofertas": 30,
+   "una_sola": 2,
+   "parte": 0.067,
+   "ic95": [
+    0.018,
+    0.213
+   ],
+   "ajustada": 0.124,
+   "r_c": 54.5,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "381",
+   "organismo": "381 - Estado Mayor General de La Fuerza Aérea",
+   "procesos_con_ofertas": 30,
+   "una_sola": 2,
+   "parte": 0.067,
+   "ic95": [
+    0.018,
+    0.213
+   ],
+   "ajustada": 0.124,
+   "r_c": 55.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "322",
+   "organismo": "322 - Ministerio de Turismo y Deportes",
+   "procesos_con_ofertas": 30,
+   "una_sola": 2,
+   "parte": 0.067,
+   "ic95": [
+    0.018,
+    0.213
+   ],
+   "ajustada": 0.124,
+   "r_c": 39.1,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "326",
+   "organismo": "326 - Super Intendencia de la Administracion de la Policia Federal",
+   "procesos_con_ofertas": 30,
+   "una_sola": 2,
+   "parte": 0.067,
+   "ic95": [
+    0.018,
+    0.213
+   ],
+   "ajustada": 0.124,
+   "r_c": 25.2,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "919",
+   "organismo": "919 - ADMINISTRACION NACIONAL DE ESTABLECIMIENTOS DE SALUD",
+   "procesos_con_ofertas": 30,
+   "una_sola": 2,
+   "parte": 0.067,
+   "ic95": [
+    0.018,
+    0.213
+   ],
+   "ajustada": 0.124,
+   "r_c": 52.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "902",
+   "organismo": "902 - Hospital Nacional en Red Especializado en Salud Mental y Adicciones Licenciada Laura Bonaparte",
+   "procesos_con_ofertas": 30,
+   "una_sola": 2,
+   "parte": 0.067,
+   "ic95": [
+    0.018,
+    0.213
+   ],
+   "ajustada": 0.124,
+   "r_c": 67.6,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "607",
+   "organismo": "607 - Instituto Nacional de Investigación y Desarrollo Pesquero",
+   "procesos_con_ofertas": 30,
+   "una_sola": 2,
+   "parte": 0.067,
+   "ic95": [
+    0.018,
+    0.213
+   ],
+   "ajustada": 0.124,
+   "r_c": 76.3,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "850",
+   "organismo": "850 - Administración Nacional de la Seguridad Social",
+   "procesos_con_ofertas": 30,
+   "una_sola": 2,
+   "parte": 0.067,
+   "ic95": [
+    0.018,
+    0.213
+   ],
+   "ajustada": 0.124,
+   "r_c": 62.7,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "376",
+   "organismo": "376 - Subsecretaría de Planeamiento Operativo y Servicio Logístico de la Defensa",
+   "procesos_con_ofertas": 30,
+   "una_sola": 1,
+   "parte": 0.033,
+   "ic95": [
+    0.006,
+    0.167
+   ],
+   "ajustada": 0.111,
+   "r_c": 21.9,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "652",
+   "organismo": "652 - Ente Nacional Regulador de la Electricidad",
+   "procesos_con_ofertas": 30,
+   "una_sola": 1,
+   "parte": 0.033,
+   "ic95": [
+    0.006,
+    0.167
+   ],
+   "ajustada": 0.111,
+   "r_c": 54.8,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "910",
+   "organismo": "910 - Instituto Nacional de Rehabilitación Psicofísica del Sur Dr. Juan Otimio Tesone",
+   "procesos_con_ofertas": 30,
+   "una_sola": 1,
+   "parte": 0.033,
+   "ic95": [
+    0.006,
+    0.167
+   ],
+   "ajustada": 0.111,
+   "r_c": 59.1,
+   "pocos_procesos": false
+  },
+  {
+   "saf": "624",
+   "organismo": "624 - Servicio Geológico Minero Argentino",
+   "procesos_con_ofertas": 30,
+   "una_sola": 0,
+   "parte": 0.0,
+   "ic95": [
+    0.0,
+    0.114
+   ],
+   "ajustada": 0.098,
+   "r_c": 65.7,
+   "pocos_procesos": false
+  }
+ ]
+}
