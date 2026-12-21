@@ -1,0 +1,53 @@
+{
+ "predicciones": 18,
+ "no_probables_por_diseno": 6,
+ "con_via": 12,
+ "pruebas": [
+  {
+   "variables": [
+    "via",
+    "organismo"
+   ],
+   "dado": [
+    "paso"
+   ],
+   "n": 3835,
+   "niveles": 106,
+   "r2": 0.4809628981648344,
+   "p": 0.000999000999000999,
+   "contradicho": true,
+   "cambia_los_confusores_abiertos": false
+  },
+  {
+   "variables": [
+    "via",
+    "periodo"
+   ],
+   "dado": [
+    "paso"
+   ],
+   "n": 3835,
+   "niveles": 18,
+   "r2": 0.0508965399363224,
+   "p": 0.000999000999000999,
+   "contradicho": true,
+   "cambia_los_confusores_abiertos": false
+  },
+  {
+   "variables": [
+    "via",
+    "sector"
+   ],
+   "dado": [
+    "paso"
+   ],
+   "n": 3835,
+   "niveles": 13,
+   "r2": 0.11448284719398533,
+   "p": 0.000999000999000999,
+   "contradicho": true,
+   "cambia_los_confusores_abiertos": false
+  }
+ ],
+ "contradichas": 3
+}
