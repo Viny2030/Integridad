@@ -1,0 +1,157 @@
+{
+ "procesos": 2599,
+ "compulsa": 1280,
+ "privada": 1319,
+ "procesos_en_estratos": 590,
+ "oferta_unica": 0.1778,
+ "O1_oferta_unica": {
+  "sin_ajustar": 0.009954,
+  "principal": {
+   "n": 590,
+   "n_tratados": 341,
+   "estratos": 110,
+   "media_tratados": 0.1554,
+   "media_control": 0.2369,
+   "efecto": -0.04407,
+   "error_estandar": 0.03945,
+   "ic95": [
+    -0.1214,
+    0.03325
+   ],
+   "grupos": 49,
+   "valor_robustez": 0.05302
+  },
+  "estrato_original": {
+   "n": 122,
+   "n_tratados": 64,
+   "estratos": 45,
+   "media_tratados": 0.2031,
+   "media_control": 0.3103,
+   "efecto": -0.09563,
+   "error_estandar": 0.06857,
+   "ic95": [
+    -0.23,
+    0.03877
+   ],
+   "grupos": 28,
+   "valor_robustez": 0.1369
+  },
+  "regresion": {
+   "n": 2599,
+   "efecto": -0.001676,
+   "error_estandar": 0.02533,
+   "ic95": [
+    -0.05132,
+    0.04796
+   ],
+   "grupos": 78,
+   "valor_robustez": 0.00141
+  },
+  "permutacion": {
+   "repeticiones": 1000,
+   "semilla": 42,
+   "media_nula": 0.0005537,
+   "p": 0.2507
+  },
+  "sin_un_saf": {
+   "minimo": -0.05862,
+   "maximo": -0.03399,
+   "sin_quien_da_minimo": "343",
+   "sin_quien_da_maximo": "106"
+  },
+  "balance_log_monto": {
+   "n": 590,
+   "sin_ajustar": -0.6929,
+   "dentro_de_estratos": -0.01873
+  },
+  "cumple": {
+   "ic_principal": false,
+   "regresion": false,
+   "permutacion": false,
+   "sin_un_saf": false,
+   "balance": true
+  },
+  "fallan": [
+   "ic_principal",
+   "regresion",
+   "permutacion",
+   "sin_un_saf"
+  ],
+  "veredicto": "no concluyente"
+ },
+ "O2_cantidad_de_ofertas": {
+  "sin_ajustar": -0.26,
+  "principal": {
+   "n": 590,
+   "n_tratados": 341,
+   "estratos": 110,
+   "media_tratados": 5.953,
+   "media_control": 4.639,
+   "efecto": 1.431,
+   "error_estandar": 0.4219,
+   "ic95": [
+    0.6042,
+    2.258
+   ],
+   "grupos": 49,
+   "valor_robustez": 0.143
+  },
+  "estrato_original": {
+   "n": 122,
+   "n_tratados": 64,
+   "estratos": 45,
+   "media_tratados": 5.109,
+   "media_control": 4.0,
+   "efecto": 0.6437,
+   "error_estandar": 0.5953,
+   "ic95": [
+    -0.5231,
+    1.811
+   ],
+   "grupos": 28,
+   "valor_robustez": 0.1356
+  },
+  "regresion": {
+   "n": 2599,
+   "efecto": 0.4693,
+   "error_estandar": 0.2732,
+   "ic95": [
+    -0.06622,
+    1.005
+   ],
+   "grupos": 78,
+   "valor_robustez": 0.03389
+  },
+  "permutacion": {
+   "repeticiones": 1000,
+   "semilla": 42,
+   "media_nula": 0.003895,
+   "p": 0.001998
+  },
+  "sin_un_saf": {
+   "minimo": 1.256,
+   "maximo": 1.588,
+   "sin_quien_da_minimo": "852",
+   "sin_quien_da_maximo": "343"
+  },
+  "balance_log_monto": {
+   "n": 590,
+   "sin_ajustar": -0.6929,
+   "dentro_de_estratos": -0.01873
+  },
+  "cumple": {
+   "ic_principal": false,
+   "regresion": false,
+   "permutacion": true,
+   "sin_un_saf": false,
+   "balance": true
+  },
+  "fallan": [
+   "ic_principal",
+   "regresion",
+   "sin_un_saf"
+  ],
+  "veredicto": "no concluyente"
+ },
+ "estratos_informativos": 110
+}
