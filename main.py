@@ -13,6 +13,7 @@ load_dotenv()
 
 from fuentes.contratos_api import obtener_contratos  # noqa: E402
 from fuentes.normalizar import reporte_fusiones
+from indicadores.traducciones_en import traducir
 from indicadores.perfiles import perfil_por_organismo, perfil_por_proveedor
 from indicadores.calidad_datos import auditar_calidad
 from indicadores.red_flags import resumen_por_organismo
@@ -139,7 +140,7 @@ def api_confiabilidad():
 
 @app.route("/api/accesibilidad")
 def api_accesibilidad():
-    return jsonify(ficha_accesibilidad())
+    return _explicado(ficha_accesibilidad())
 
 @app.route("/api/cruces/funcionario_proveedor")
 def api_cruce_funcionario_proveedor():
@@ -190,6 +191,11 @@ def _registros(df: pd.DataFrame) -> list:
     for c in df.select_dtypes(include="datetime").columns:
         df[c] = df[c].dt.strftime("%Y-%m-%dT%H:%M")
     return df.to_dict(orient="records")
+
+
+def _explicado(dato):
+    """JSON con las explicaciones en ingles si se pide ?lang=en."""
+    return jsonify(traducir(dato) if request.args.get("lang") == "en" else dato)
 
 
 def _limite(default: int, maximo: int = 5000) -> int:
@@ -249,7 +255,7 @@ def _tabla(df: pd.DataFrame, base) -> pd.DataFrame:
 
 @app.route("/api/onc/metodologia")
 def api_onc_metodologia():
-    return jsonify(_documento("metodologia", onc_integridad.metodologia))
+    return _explicado(_documento("metodologia", onc_integridad.metodologia))
 
 
 @app.route("/api/onc/procesos")
@@ -302,13 +308,13 @@ def api_onc_resumen():
 @app.route("/api/onc/calidad")
 def api_onc_calidad():
     # D2.2 5.2.3 / Apendice 2: faltantes, duplicados, contradicciones, formatos, atipicos
-    return jsonify(_documento("calidad", lambda r: r["calidad_datos"]))
+    return _explicado(_documento("calidad", lambda r: r["calidad_datos"]))
 
 
 @app.route("/api/onc/validacion")
 def api_onc_validacion():
     # D2.2 6.4 / 6.7: correlacion entre indicadores y poder de discriminacion
-    return jsonify(_documento("validacion", lambda r: r["validacion"]))
+    return _explicado(_documento("validacion", lambda r: r["validacion"]))
 
 
 @app.route("/api/onc/benford")
