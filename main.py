@@ -26,6 +26,7 @@ from indicadores.llamado_publicado import tabla_llamado_publicado, resumen_llama
 from cruces.join_proceso import cruce_funcionario_proveedor, resumen_cobertura
 from indicadores.ejecucion import tabla_ejecucion, resumen_ejecucion_por_organismo
 from indicadores import onc_integridad
+from indicadores.ejemplos_en import agregar_ingles
 from almacen import onc as almacen
 
 def _sin_nan(obj):
@@ -337,7 +338,8 @@ def api_onc_red():
 
 @app.route("/api/onc/red/ejemplos")
 def api_onc_red_ejemplos():
-    return jsonify(_documento("red_ejemplos", lambda r: onc_integridad.ejemplos_red(r["red"], r["procesos"])))
+    return jsonify(agregar_ingles(
+        _documento("red_ejemplos", lambda r: onc_integridad.ejemplos_red(r["red"], r["procesos"]))))
 
 
 @app.route("/api/onc/publicacion")
