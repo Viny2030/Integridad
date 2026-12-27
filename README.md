@@ -34,7 +34,7 @@ ver su red; red de correlaciones de Spearman entre indicadores, de
 flujo fuente -> indicador -> indice; SVG sin librerias), Manual de uso en
 español e ingles (boton de idioma, recuerda la eleccion en localStorage),
 Metodologia (los 11 indicadores de D2.2, alcance y variables minimas),
-Calidad y validacion, Fuentes (`/api/accesibilidad`) y Acerca de. Cada seccion carga sus datos al
+Calidad y validacion, Fuentes (`/api/accesibilidad`) y Acerca de. Toda la interfaz esta en español e ingles (selector ES/EN en la barra superior); las explicaciones que llegan de la API quedan en español. Cada seccion carga sus datos al
 abrirse, con estados de carga, vacio y error; el primer pedido calcula todo
 COMPR.AR (~20 s) y despues queda en memoria. `/api/status` responde sin
 calcular nada (healthcheck). Local: `python main.py` y abrir
