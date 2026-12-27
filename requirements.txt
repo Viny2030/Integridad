@@ -10,3 +10,5 @@ python-dotenv==1.2.4
 beautifulsoup4==4.15.0
 sqlalchemy==2.1.10
 psycopg2-binary==2.9.13
+# servidor en Railway (no corre en Windows; en local se usa python main.py)
+gunicorn==27.0.1
