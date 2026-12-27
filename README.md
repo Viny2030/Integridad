@@ -15,10 +15,11 @@ prediccion): su generador lee, en solo lectura, los JSON de `data/causal/` y
 `data/referencia/`, y falla si cambia un veredicto, para que los textos no
 queden desactualizados.
 
-El sitio propio todavia no esta desplegado (ver mas abajo). Esta previsto
-integrarlo en enero al Mapa como la plataforma numero 12 del ecosistema (junto
-a Comprar, Contratos, Jefatura, Monitor IRI, MEACI, Ajuste, Decla, Justicia,
-Diputados, Senadores y Vectores). Desarrollado aca.
+El sitio esta publicado en <https://integridad.ecosistematransparencia.com.ar>
+(Railway + PostgreSQL) y desde el 27/12/2026 figura en el Mapa como la plataforma
+numero 12 del ecosistema, con pestaña propia. Para recargar los datos cuando la
+ONC los actualice, desplegar una vez con el comando de arranque
+`python -m tareas.publicar_onc; gunicorn ...` y despues dejar solo `gunicorn`.
 
 ## Sitio
 `/` sirve una sola pagina (`templates/index.html`, `static/integridad.css`,
@@ -134,7 +135,7 @@ recuperacion fue inequivoca (`fuentes/cuits_bora.py`).
   ante un 429 la corrida corta y sigue al dia siguiente.
 
 Sin base de datos ni Docker: archivos de texto versionados alcanzan para
-este volumen, y el monitor no esta desplegado todavia.
+este volumen.
 
 ## Fuente principal: COMPR.AR (ONC) con indicadores iMonitor, 2026-12-07
 Marco: iMonitor 2.0 / opentender, "Corruption Risk Indicators in Public
