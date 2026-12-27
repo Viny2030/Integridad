@@ -221,3 +221,8 @@ footer { color: var(--text-muted); font-size: 0.75rem; padding: 24px 28px; borde
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .kpi .valor { font-size: 1.35rem; }
 }
+
+/* selector de idioma de la barra superior */
+.idioma-barra { margin-left: auto; flex-shrink: 0; }
+.idioma-barra button { padding: 5px 10px; }
+.brand .badge { white-space: nowrap; }
