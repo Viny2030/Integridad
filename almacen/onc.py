@@ -139,6 +139,14 @@ def publicar(resultado: dict, engine) -> dict:
 
 # --- lectura ------------------------------------------------------------------
 
+def ultima_publicacion_de_procesos(engine):
+    """Fecha del proceso publicado mas reciente (texto ISO), o None."""
+    if not publicado(engine):
+        return None
+    with engine.connect() as con:
+        return con.execute(text("SELECT MAX(fecha_publicacion) FROM onc_procesos")).scalar()
+
+
 def publicado(engine) -> bool:
     return inspect(engine).has_table("onc_documentos")
 
