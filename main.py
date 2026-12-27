@@ -27,6 +27,7 @@ from indicadores.llamado_publicado import tabla_llamado_publicado, resumen_llama
 from cruces.join_proceso import cruce_funcionario_proveedor, resumen_cobertura
 from indicadores.ejecucion import tabla_ejecucion, resumen_ejecucion_por_organismo
 from indicadores import onc_integridad
+from frescura import evaluar
 from indicadores.ejemplos_en import agregar_ingles
 from almacen import onc as almacen
 
@@ -80,6 +81,24 @@ def favicon():
 def api_status():
     # liviano: no dispara el calculo de COMPR.AR (sirve de healthcheck)
     return jsonify({"ok": True, "servicio": "integridad."})
+
+@app.route("/api/frescura")
+def api_frescura():
+    """Ficha de frescura (formato comun del ecosistema, ver frescura.py). La
+    carga de COMPR.AR es manual, cuando la ONC actualiza (cada seis meses)."""
+    base = _base()
+    carga = hasta = None
+    if base is not None:
+        carga = (almacen.leer_documento(base, "publicacion") or {}).get("publicado_en")
+        hasta = almacen.ultima_publicacion_de_procesos(base)
+    return jsonify(evaluar("integridad", [
+        {"id": "comprar_onc", "dato": "Indicadores de integridad por proceso de compra",
+         "fuente": "COMPR.AR - ONC (datos.gob.ar)",
+         "periodo": f"procesos publicados hasta el {hasta[:10]}" if hasta else "sin dato",
+         "periodo_fin": hasta, "ultima_carga": carga, "frecuencia": "semestral",
+         "max_dias_carga": 220, "max_dias_periodo": 270},
+    ]))
+
 
 @app.route("/api/perfiles/organismo")
 def api_perfil_organismo():

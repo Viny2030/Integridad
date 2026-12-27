@@ -121,3 +121,19 @@ def test_empates_se_ordenan_igual_que_en_memoria_aunque_la_base_ignore_la_puntua
     almacen.publicar(res, almacen.motor(url))
     monkeypatch.setenv("DATABASE_URL", url)
     assert [f["numero_procedimiento"] for f in _json(cliente, ruta)] == en_memoria == sorted(numeros)
+
+
+def test_ficha_de_frescura(resultado, tmp_path, monkeypatch):
+    cliente = main.app.test_client()
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    sin_base = _json(cliente, "/api/frescura")
+    assert sin_base["datos"][0]["estado"] == "atrasado_tecnico"
+
+    url = f"sqlite:///{tmp_path / 'integridad.db'}"
+    almacen.publicar(resultado, almacen.motor(url))
+    monkeypatch.setenv("DATABASE_URL", url)
+    ficha = _json(cliente, "/api/frescura")
+    fila = ficha["datos"][0]
+    assert ficha["formato"] == "frescura/1" and ficha["sitio"] == "integridad"
+    assert fila["dias_desde_carga"] == 0
+    assert fila["periodo_fin"] == resultado["procesos"]["fecha_publicacion"].max().date().isoformat()
