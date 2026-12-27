@@ -18,6 +18,9 @@ const TODOS_D22 = [
   [7, "Ley de Benford"], [8, "Participación del proveedor en el gasto del comprador"],
   [9, "Mercados distintos"], [10, "Requisitos a medida (NLP)"], [11, "Exclusión de todas las ofertas menos una"],
 ];
+const D22_EN = ["Single bidder", "Call for tender published", "Non-open procedure", "Advertisement period",
+  "Decision period", "Supplier in a tax haven", "Benford's law", "Supplier share of the buyer's spending",
+  "Distinct markets", "Tailored requirements (NLP)", "All bids but one excluded"];
 const COLORES = { cyan: "#0891b2", azul: "#2563eb", rojo: "#dc2626", ambar: "#d97706", verde: "#059669",
   texto: "#475569", grilla: "#e2e8f0" };
 const INDICADORES_EN = {
@@ -29,7 +32,10 @@ const INDICADORES_EN = {
   ind_mercados_distintos: "Distinct markets",
 };
 
-// idioma de los grafos y del manual
+const CORTOS_EN = { ind_tipo_procedimiento: "Type", ind_plazo_publicacion: "Advt.", ind_plazo_decision: "Decis.",
+  ind_benford: "Benf.", ind_participacion_proveedor: "Share", ind_mercados_distintos: "Mkts." };
+
+// idioma de todo el sitio
 let idiomaActual = "es";
 const T = (es, en) => (idiomaActual === "en" ? en : es);
 const nomInd = (k) => T(INDICADORES[k]?.etiqueta || INDICADORES[k]?.nombre || k, INDICADORES_EN[k] || k);
@@ -49,11 +55,10 @@ const msgCalculo = () => T(MSG_PRIMER_CALCULO, "Loading… the first calculation
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const nf = new Intl.NumberFormat("es-AR");
-const num = (v, dec = 0) => (v === null || v === undefined || Number.isNaN(v)) ? "—"
-  : new Intl.NumberFormat("es-AR", { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v);
+const num = (v, dec = 0) => numG(v, dec);
 function pesos(v) {
   if (v === null || v === undefined) return "—";
+  if (idiomaActual === "en") return pesosG(v);
   const abs = Math.abs(v);
   if (abs >= 1e9) return "$ " + num(v / 1e9, 1) + " mil M";
   if (abs >= 1e6) return "$ " + num(v / 1e6, 1) + " M";
@@ -73,14 +78,14 @@ function score(v, titulo = "") {
   return `<span class="score ${claseScore(v)}"${t}>${num(v, v % 1 ? 1 : 0)}</span>`;
 }
 
-function cargando(el, msg = "Cargando…") {
+function cargando(el, msg = T("Cargando…", "Loading…")) {
   el.innerHTML = `<div class="estado"><span class="spinner"></span>${esc(msg)}</div>`;
 }
 function error(el, err, reintentar) {
   // fetch rechaza con TypeError cuando no hay conexion con el servidor
-  const motivo = err instanceof TypeError ? "sin conexión con el servidor" : (err.message || err);
-  el.innerHTML = `<div class="estado error">No se pudieron cargar los datos (${esc(motivo)}).
-    <br><button class="primario" type="button" style="margin-top:10px">Reintentar</button></div>`;
+  const motivo = err instanceof TypeError ? T("sin conexión con el servidor", "no connection to the server") : (err.message || err);
+  el.innerHTML = `<div class="estado error">${T("No se pudieron cargar los datos", "Could not load the data")} (${esc(motivo)}).
+    <br><button class="primario" type="button" style="margin-top:10px">${T("Reintentar", "Retry")}</button></div>`;
   $("button", el).addEventListener("click", reintentar);
 }
 const vacio = (msg) => `<div class="estado">${esc(msg)}</div>`;
@@ -106,7 +111,7 @@ function tabla(cols, filas) {
 
 function chipsIndicadores(fila) {
   return `<div class="chips">` + Object.entries(INDICADORES).map(([k, i]) =>
-    score(fila[k], `${i.n}. ${i.nombre}`)).join("") + `</div>`;
+    score(fila[k], `${i.n}. ${nomInd(k)}`)).join("") + `</div>`;
 }
 
 // ─── datos compartidos ────────────────────────────────────────────────────
@@ -140,57 +145,57 @@ const ejes = (extra = {}) => ({ x: { grid: { color: COLORES.grilla } }, y: { gri
 
 async function cargarResumen() {
   const el = $("#resumen-contenido");
-  cargando(el, MSG_PRIMER_CALCULO);
+  cargando(el, msgCalculo());
   try {
     const r = await resumen();
-    if (!r.procesos) { el.innerHTML = vacio("Todavía no hay procesos evaluados."); return; }
+    if (!r.procesos) { el.innerHTML = vacio(T("Todavía no hay procesos evaluados.", "No evaluated processes yet.")); return; }
     const rojas = r.banderas_rojas_por_indicador;
     el.innerHTML = `
       <div class="kpis">
         <div class="card kpi"><div class="valor">${num(r.procesos)}</div>
-          <div class="etiqueta">procesos evaluados</div>
+          <div class="etiqueta">${T("procesos evaluados", "evaluated processes")}</div>
           <div class="detalle">${esc(r.por_ejercicio[0]?.ejercicio)}–${esc(r.por_ejercicio.at(-1)?.ejercicio)}</div></div>
         <div class="card kpi"><div class="valor">${num(r.indice_promedio, 1)}</div>
-          <div class="etiqueta">índice de integridad promedio</div><div class="detalle">0 a 100, 100 = sin señales</div></div>
+          <div class="etiqueta">${T("índice de integridad promedio", "average integrity index")}</div><div class="detalle">${T("0 a 100, 100 = sin señales", "0 to 100, 100 = no signals")}</div></div>
         <div class="card kpi"><div class="valor">${num(r.pct_con_bandera_roja, 1)}%</div>
-          <div class="etiqueta">procesos con al menos una bandera roja</div>
-          <div class="detalle">señales para revisar, no pruebas</div></div>
+          <div class="etiqueta">${T("procesos con al menos una bandera roja", "processes with at least one red flag")}</div>
+          <div class="detalle">${T("señales para revisar, no pruebas", "signals to review, not proof")}</div></div>
         <div class="card kpi"><div class="valor">6 <span style="font-size:1rem;color:var(--text-muted)">/ 11</span></div>
-          <div class="etiqueta">indicadores de D2.2 calculables</div>
-          <div class="detalle">faltan datos de ofertas y domicilios</div></div>
+          <div class="etiqueta">${T("indicadores de D2.2 calculables", "D2.2 indicators that can be computed")}</div>
+          <div class="detalle">${T("faltan datos de ofertas y domicilios", "no data on bids or addresses")}</div></div>
       </div>
       <div class="charts">
-        <div class="card"><h3>Índice promedio y procesos por ejercicio</h3><div class="chart-box"><canvas id="g-ejercicio"></canvas></div></div>
-        <div class="card"><h3>Distribución del índice de integridad</h3><div class="chart-box"><canvas id="g-distribucion"></canvas></div></div>
-        <div class="card"><h3>Procesos con bandera roja, por indicador</h3><div class="chart-box"><canvas id="g-rojas"></canvas></div></div>
+        <div class="card"><h3>${T("Índice promedio y procesos por ejercicio", "Average index and processes by year")}</h3><div class="chart-box"><canvas id="g-ejercicio"></canvas></div></div>
+        <div class="card"><h3>${T("Distribución del índice de integridad", "Distribution of the integrity index")}</h3><div class="chart-box"><canvas id="g-distribucion"></canvas></div></div>
+        <div class="card"><h3>${T("Procesos con bandera roja, por indicador", "Red-flagged processes, by indicator")}</h3><div class="chart-box"><canvas id="g-rojas"></canvas></div></div>
       </div>
-      <p class="nota">2016 es el año de puesta en marcha de COMPR.AR y el último ejercicio está incompleto: la ONC
-        actualiza los datos cada seis meses.</p>`;
+      <p class="nota">${T("2016 es el año de puesta en marcha de COMPR.AR y el último ejercicio está incompleto: la ONC actualiza los datos cada seis meses.",
+        "COMPR.AR started in 2016 and the latest year is incomplete: the Procurement Office updates the data every six months.")}</p>`;
     grafico("g-ejercicio", {
       data: {
         labels: r.por_ejercicio.map((e) => e.ejercicio),
         datasets: [
-          { type: "line", label: "Índice promedio", data: r.por_ejercicio.map((e) => e.indice_promedio),
+          { type: "line", label: T("Índice promedio", "Average index"), data: r.por_ejercicio.map((e) => e.indice_promedio),
             borderColor: COLORES.cyan, backgroundColor: COLORES.cyan, yAxisID: "y", tension: 0.3 },
-          { type: "bar", label: "Procesos", data: r.por_ejercicio.map((e) => e.procesos),
+          { type: "bar", label: T("Procesos", "Processes"), data: r.por_ejercicio.map((e) => e.procesos),
             backgroundColor: "rgba(59,130,246,0.35)", yAxisID: "y2" },
         ],
       },
-      options: { maintainAspectRatio: false, scales: { ...ejes({ min: 60, max: 100, title: { display: true, text: "índice" } }),
-        y2: { position: "right", grid: { display: false }, title: { display: true, text: "procesos" } } } },
+      options: { maintainAspectRatio: false, scales: { ...ejes({ min: 60, max: 100, title: { display: true, text: T("índice", "index") } }),
+        y2: { position: "right", grid: { display: false }, title: { display: true, text: T("procesos", "processes") } } } },
     });
     grafico("g-distribucion", {
       type: "bar",
       data: { labels: r.distribucion_indice.map((t) => `${t.desde}–${t.hasta}`),
-        datasets: [{ label: "Procesos", data: r.distribucion_indice.map((t) => t.procesos),
+        datasets: [{ label: T("Procesos", "Processes"), data: r.distribucion_indice.map((t) => t.procesos),
           backgroundColor: r.distribucion_indice.map((t) => t.hasta <= 30 ? COLORES.rojo : t.hasta <= 70 ? COLORES.ambar : COLORES.verde) }] },
       options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: ejes() },
     });
     const claves = Object.keys(INDICADORES);
     grafico("g-rojas", {
       type: "bar",
-      data: { labels: claves.map((k) => `${INDICADORES[k].n}. ${INDICADORES[k].etiqueta || INDICADORES[k].nombre}`),
-        datasets: [{ label: "Procesos con bandera roja", data: claves.map((k) => rojas[k]), backgroundColor: COLORES.rojo }] },
+      data: { labels: claves.map((k) => `${INDICADORES[k].n}. ${nomInd(k)}`),
+        datasets: [{ label: T("Procesos con bandera roja", "Red-flagged processes"), data: claves.map((k) => rojas[k]), backgroundColor: COLORES.rojo }] },
       options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: ejes() },
     });
     llenarEjercicios();
@@ -201,20 +206,20 @@ async function cargarProcesos() {
   const el = $("#procesos-contenido");
   const params = new URLSearchParams(new FormData($("#form-procesos")));
   for (const [k, v] of [...params]) if (!v) params.delete(k);
-  cargando(el, MSG_PRIMER_CALCULO);
+  cargando(el, msgCalculo());
   try {
     const filas = await api("/api/onc/procesos?" + params);
-    if (!filas.length) { el.innerHTML = vacio("Ningún proceso cumple esos filtros."); return; }
+    if (!filas.length) { el.innerHTML = vacio(T("Ningún proceso cumple esos filtros.", "No process matches those filters.")); return; }
     el.innerHTML = tabla([
-      { k: "numero_procedimiento", t: "Proceso", f: (v, f) => `<span class="mono">${esc(v)}</span><br><span class="nota">${esc(f.ejercicio)}</span>` },
-      { k: "saf", t: "Organismo", f: (v, f) => `${esc(v)}<span class="nota recorte" title="${esc(f.uoc)}">${esc(f.uoc)}</span>` },
-      { k: "tipo_procedimiento", t: "Tipo", f: (v, f) => `${esc(v)}${f.apartado_directa ? `<br><span class="nota">${esc(f.apartado_directa)}</span>` : ""}` },
-      { k: "objeto", t: "Objeto", cls: "texto", f: (v) => { const s = String(v ?? ""); return `<span title="${esc(s)}">${esc(s.length > 120 ? s.slice(0, 120) + "…" : s)}</span>`; } },
-      { k: "monto_adjudicado_ars", t: "Adjudicado", cls: "num", f: pesos },
-      { k: "indice_integridad", t: "Índice", cls: "num", f: (v) => score(v, "Índice de integridad") },
-      { k: "_ind", t: "Indicadores 3·4·5·7·8·9", f: (_, f) => chipsIndicadores(f) },
-    ], filas) + `<p class="nota">${num(filas.length)} procesos. Pasá el cursor sobre cada puntaje para ver qué indicador es;
-      «—» = no calculable para ese proceso.</p>`;
+      { k: "numero_procedimiento", t: T("Proceso", "Process"), f: (v, f) => `<span class="mono">${esc(v)}</span><br><span class="nota">${esc(f.ejercicio)}</span>` },
+      { k: "saf", t: T("Organismo", "Agency"), f: (v, f) => `${esc(v)}<span class="nota recorte" title="${esc(f.uoc)}">${esc(f.uoc)}</span>` },
+      { k: "tipo_procedimiento", t: T("Tipo", "Type"), f: (v, f) => `${esc(v)}${f.apartado_directa ? `<br><span class="nota">${esc(f.apartado_directa)}</span>` : ""}` },
+      { k: "objeto", t: T("Objeto", "Subject"), cls: "texto", f: (v) => { const s = String(v ?? ""); return `<span title="${esc(s)}">${esc(s.length > 120 ? s.slice(0, 120) + "…" : s)}</span>`; } },
+      { k: "monto_adjudicado_ars", t: T("Adjudicado", "Awarded"), cls: "num", f: pesos },
+      { k: "indice_integridad", t: T("Índice", "Index"), cls: "num", f: (v) => score(v, T("Índice de integridad", "Integrity index")) },
+      { k: "_ind", t: T("Indicadores 3·4·5·7·8·9", "Indicators 3·4·5·7·8·9"), f: (_, f) => chipsIndicadores(f) },
+    ], filas) + `<p class="nota">${num(filas.length)} ${T("procesos. Pasá el cursor sobre cada puntaje para ver qué indicador es; «—» = no calculable para ese proceso.",
+      "processes. Hover over each score to see which indicator it is; «—» = cannot be computed for that process.")}</p>`;
   } catch (e) { error(el, e, cargarProcesos); }
 }
 
@@ -222,60 +227,60 @@ async function cargarOrganismos() {
   const el = $("#organismos-contenido");
   const params = new URLSearchParams(new FormData($("#form-organismos")));
   for (const [k, v] of [...params]) if (!v) params.delete(k);
-  cargando(el, MSG_PRIMER_CALCULO);
+  cargando(el, msgCalculo());
   try {
     const filas = await api("/api/onc/organismos?" + params);
-    if (!filas.length) { el.innerHTML = vacio("Ningún organismo alcanza el mínimo de procesos."); return; }
+    if (!filas.length) { el.innerHTML = vacio(T("Ningún organismo alcanza el mínimo de procesos.", "No agency reaches the minimum number of processes.")); return; }
     el.innerHTML = tabla([
-      { k: "saf", t: "Organismo (SAF)" },
-      { k: "procesos", t: "Procesos", cls: "num", f: (v) => num(v) },
-      { k: "indice_integridad", t: "Índice", cls: "num", f: (v) => score(v) },
-      ...Object.entries(INDICADORES).map(([k, i]) => ({ k, t: `${i.n}. ${i.corto}`, cls: "num", f: (v) => score(v, i.nombre) })),
-      { k: "pct_procesos_con_alguna_bandera_roja", t: "% con bandera roja", cls: "num", f: (v) => num(v, 1) + "%" },
+      { k: "saf", t: T("Organismo (SAF)", "Agency (SAF)") },
+      { k: "procesos", t: T("Procesos", "Processes"), cls: "num", f: (v) => num(v) },
+      { k: "indice_integridad", t: T("Índice", "Index"), cls: "num", f: (v) => score(v) },
+      ...Object.entries(INDICADORES).map(([k, i]) => ({ k, t: `${i.n}. ${T(i.corto, CORTOS_EN[k])}`, cls: "num", f: (v) => score(v, nomInd(k)) })),
+      { k: "pct_procesos_con_alguna_bandera_roja", t: T("% con bandera roja", "% red-flagged"), cls: "num", f: (v) => num(v, 1) + "%" },
     ], filas);
   } catch (e) { error(el, e, cargarOrganismos); }
 }
 
 async function cargarProveedores() {
   const el = $("#proveedores-contenido");
-  cargando(el, MSG_PRIMER_CALCULO);
+  cargando(el, msgCalculo());
   try {
     const filas = await api("/api/onc/proveedores?limit=300");
-    if (!filas.length) { el.innerHTML = vacio("No hay proveedores con suficientes procesos."); return; }
+    if (!filas.length) { el.innerHTML = vacio(T("No hay proveedores con suficientes procesos.", "No suppliers with enough processes.")); return; }
     el.innerHTML = tabla([
-      { k: "proveedor", t: "Proveedor" },
-      { k: "cuit", t: "CUIT", cls: "mono" },
-      { k: "procesos", t: "Procesos", cls: "num", f: (v) => num(v) },
-      { k: "rubros_distintos", t: "Rubros distintos", cls: "num", f: (v) => num(v) },
-      { k: "rubros_por_proceso", t: "Rubros por proceso", cls: "num", f: (v) => num(v, 2) },
-      { k: "ind_mercados_distintos", t: "Puntaje (9)", cls: "num", f: (v) => score(v) },
-    ], filas) + `<p class="nota">Los rubros son los del proceso, no los de cada renglón: es una aproximación.</p>`;
+      { k: "proveedor", t: T("Proveedor", "Supplier") },
+      { k: "cuit", t: T("CUIT", "Tax ID"), cls: "mono" },
+      { k: "procesos", t: T("Procesos", "Processes"), cls: "num", f: (v) => num(v) },
+      { k: "rubros_distintos", t: T("Rubros distintos", "Distinct categories"), cls: "num", f: (v) => num(v) },
+      { k: "rubros_por_proceso", t: T("Rubros por proceso", "Categories per process"), cls: "num", f: (v) => num(v, 2) },
+      { k: "ind_mercados_distintos", t: T("Puntaje (9)", "Score (9)"), cls: "num", f: (v) => score(v) },
+    ], filas) + `<p class="nota">${T("Los rubros son los del proceso, no los de cada renglón: es una aproximación.", "Categories are those of the process, not of each line item: an approximation.")}</p>`;
   } catch (e) { error(el, e, cargarProveedores); }
 }
 
 async function cargarBenford() {
   const el = $("#benford-contenido");
-  cargando(el, MSG_PRIMER_CALCULO);
+  cargando(el, msgCalculo());
   try {
     const filas = await api("/api/onc/benford");
-    if (!filas.length) { el.innerHTML = vacio("Ninguna unidad compradora tiene montos suficientes."); return; }
+    if (!filas.length) { el.innerHTML = vacio(T("Ninguna unidad compradora tiene montos suficientes.", "No purchasing unit has enough amounts.")); return; }
     const conAlerta = filas.filter((f) => f.ind_benford < 100);
-    el.innerHTML = `<p class="nota" style="margin-bottom:10px">${num(filas.length)} unidades compradoras con 30 montos o más;
-        ${num(conAlerta.length)} con alerta. Se muestran primero las de mayor desvío.</p>` + tabla([
-      { k: "saf", t: "Organismo (SAF)" },
+    el.innerHTML = `<p class="nota" style="margin-bottom:10px">${num(filas.length)} ${T("unidades compradoras con 30 montos o más;", "purchasing units with 30 amounts or more;")}
+        ${num(conAlerta.length)} ${T("con alerta. Se muestran primero las de mayor desvío.", "flagged. Largest deviations first.")}</p>` + tabla([
+      { k: "saf", t: T("Organismo (SAF)", "Agency (SAF)") },
       { k: "nro_uoc", t: "UOC", cls: "mono" },
-      { k: "montos_analizados", t: "Montos", cls: "num", f: (v) => num(v) },
+      { k: "montos_analizados", t: T("Montos", "Amounts"), cls: "num", f: (v) => num(v) },
       { k: "chi_cuadrado", t: "Chi²", cls: "num", f: (v) => num(v, 1) },
       { k: "mad", t: "MAD", cls: "num", f: (v) => num(v, 4) },
-      { k: "conformidad_nigrini", t: "Conformidad (Nigrini)" },
-      { k: "ind_benford", t: "Puntaje (7)", cls: "num", f: (v) => score(v) },
+      { k: "conformidad_nigrini", t: T("Conformidad (Nigrini)", "Conformity (Nigrini)") },
+      { k: "ind_benford", t: T("Puntaje (7)", "Score (7)"), cls: "num", f: (v) => score(v) },
     ], filas.slice(0, 300));
   } catch (e) { error(el, e, cargarBenford); }
 }
 
 async function cargarMetodologia() {
   const el = $("#metodologia-contenido");
-  cargando(el, MSG_PRIMER_CALCULO);
+  cargando(el, msgCalculo());
   try {
     const m = await api("/api/onc/metodologia");
     const disp = m.disponibilidad_por_indicador_pct;
@@ -283,64 +288,64 @@ async function cargarMetodologia() {
     const porNumero = Object.fromEntries(Object.entries(INDICADORES).map(([k, i]) => [i.n, k]));
     const filas = TODOS_D22.map(([n, nombre]) => {
       const clave = porNumero[n];
-      return { n, nombre, estado: clave ? "si" : n === 2 ? "na" : "no",
-        detalle: clave ? `Calculado en el ${num(disp[clave], 1)}% de los procesos` : (motivo[n] || "") };
+      return { n, nombre: T(nombre, D22_EN[n - 1]), estado: clave ? "si" : n === 2 ? "na" : "no",
+        detalle: clave ? T(`Calculado en el ${num(disp[clave], 1)}% de los procesos`, `Computed for ${num(disp[clave], 1)}% of processes`) : (motivo[n] || "") };
     });
     const alc = m.alcance;
     const vm = m.variables_minimas;
     el.innerHTML = `
-      <h3>Los 11 indicadores de D2.2</h3>
+      <h3>${T("Los 11 indicadores de D2.2", "The 11 D2.2 indicators")}</h3>
       ${tabla([
         { k: "n", t: "#", cls: "num" },
-        { k: "nombre", t: "Indicador" },
-        { k: "estado", t: "Estado", f: (v) => ({ si: `<span class="tag si">calculado</span>`,
-          na: `<span class="tag parcial">no aplica</span>`, no: `<span class="tag no">sin datos</span>` }[v]) },
-        { k: "detalle", t: "Detalle", cls: "texto" },
+        { k: "nombre", t: T("Indicador", "Indicator") },
+        { k: "estado", t: T("Estado", "Status"), f: (v) => ({ si: `<span class="tag si">${T("calculado", "computed")}</span>`,
+          na: `<span class="tag parcial">${T("no aplica", "not applicable")}</span>`, no: `<span class="tag no">${T("sin datos", "no data")}</span>` }[v]) },
+        { k: "detalle", t: T("Detalle", "Detail"), cls: "texto" },
       ], filas)}
-      <h3>Escala e índice</h3>
+      <h3>${T("Escala e índice", "Scale and index")}</h3>
       <div class="prosa"><p>${esc(m.escala)}</p>
-        <p><strong>Días hábiles:</strong> ${esc(m.dias_habiles.criterio)}.</p>
-        <p><strong>Monedas:</strong> ${esc(m.monedas.criterio)}</p>
-        <p><strong>Plazos y mercados distintos</strong> se puntúan por cuantiles dentro de cada tipo de procedimiento
-          (los umbrales salen de los datos, como en opentender). Empates: ${esc(m.parametros.empates_en_el_corte)}.</p></div>
-      <h3>Alcance de los datos</h3>
+        <p><strong>${T("Días hábiles:", "Business days:")}</strong> ${esc(m.dias_habiles.criterio)}.</p>
+        <p><strong>${T("Monedas:", "Currencies:")}</strong> ${esc(m.monedas.criterio)}</p>
+        <p><strong>${T("Plazos y mercados distintos", "Periods and distinct markets")}</strong> ${T("se puntúan por cuantiles dentro de cada tipo de procedimiento (los umbrales salen de los datos, como en opentender). Empates:",
+          "are scored by quantiles within each procedure type (thresholds come from the data, as in opentender). Ties:")} ${esc(m.parametros.empates_en_el_corte)}.</p></div>
+      <h3>${T("Alcance de los datos", "Data coverage")}</h3>
       <div class="grid2">
-        <div class="card"><strong>Cubre</strong><p class="prosa">${esc(alc.cubre)}.</p>
+        <div class="card"><strong>${T("Cubre", "Covers")}</strong><p class="prosa">${esc(alc.cubre)}.</p>
           <p class="nota">${esc(alc.periodo.nota)}.</p></div>
-        <div class="card"><strong>No cubre</strong><ul class="prosa" style="padding-left:18px">${alc.no_cubre.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-        <div class="card"><strong>Etapas del ciclo de compra</strong><ul class="prosa" style="padding-left:18px">
+        <div class="card"><strong>${T("No cubre", "Does not cover")}</strong><ul class="prosa" style="padding-left:18px">${alc.no_cubre.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+        <div class="card"><strong>${T("Etapas del ciclo de compra", "Procurement cycle stages")}</strong><ul class="prosa" style="padding-left:18px">
           ${["llamado", "adjudicacion", "ejecucion"].filter((k) => k in alc.ciclo_de_compra).map((k) =>
-            `<li><strong>${esc({ llamado: "Llamado", adjudicacion: "Adjudicación", ejecucion: "Ejecución" }[k])}:</strong> ${esc(alc.ciclo_de_compra[k])}</li>`).join("")}</ul></div>
+            `<li><strong>${esc({ llamado: T("Llamado", "Call"), adjudicacion: T("Adjudicación", "Award"), ejecucion: T("Ejecución", "Performance") }[k])}:</strong> ${esc(alc.ciclo_de_compra[k])}</li>`).join("")}</ul></div>
       </div>
-      <h3>Variables mínimas de D2.2 (Apéndice 1)</h3>
-      <p class="nota" style="margin-bottom:10px">Disponibles: ${vm.resumen.si} · parciales: ${vm.resumen.parcial} ·
-        ausentes: ${vm.resumen.no}, de ${vm.variables.length}.</p>
+      <h3>${T("Variables mínimas de D2.2 (Apéndice 1)", "D2.2 minimum variables (Appendix 1)")}</h3>
+      <p class="nota" style="margin-bottom:10px">${T("Disponibles", "Available")}: ${vm.resumen.si} · ${T("parciales", "partial")}: ${vm.resumen.parcial} ·
+        ${T("ausentes", "missing")}: ${vm.resumen.no}, ${T("de", "of")} ${vm.variables.length}.</p>
       ${tabla([
-        { k: "grupo", t: "Grupo" },
+        { k: "grupo", t: T("Grupo", "Group") },
         { k: "variable", t: "Variable" },
-        { k: "disponible", t: "En COMPR.AR", f: (v) => `<span class="tag ${esc(v)}">${esc(v)}</span>` },
-        { k: "columna_compr_ar", t: "Columna", cls: "mono" },
-        { k: "nota", t: "Nota", cls: "texto" },
+        { k: "disponible", t: T("En COMPR.AR", "In COMPR.AR"), f: (v) => `<span class="tag ${esc(v)}">${esc(v)}</span>` },
+        { k: "columna_compr_ar", t: T("Columna", "Column"), cls: "mono" },
+        { k: "nota", t: T("Nota", "Note"), cls: "texto" },
       ], vm.variables)}
-      <details><summary>Umbrales calculados y parámetros (JSON)</summary>
+      <details><summary>${T("Umbrales calculados y parámetros (JSON)", "Computed thresholds and parameters (JSON)")}</summary>
         <pre class="nota" style="white-space:pre-wrap">${esc(JSON.stringify({ umbrales: m.umbrales_calculados, parametros: m.parametros }, null, 2))}</pre></details>`;
   } catch (e) { error(el, e, cargarMetodologia); }
 }
 
 async function cargarCalidad() {
   const el = $("#calidad-contenido");
-  cargando(el, MSG_PRIMER_CALCULO);
+  cargando(el, msgCalculo());
   try {
     const [c, v] = await Promise.all([api("/api/onc/calidad"), api("/api/onc/validacion")]);
     const errores = [
-      ["Duplicación", "Adjudicaciones idénticas en todas las columnas", c.duplicacion.adjudicaciones_filas_identicas, c.duplicacion.tratamiento],
-      ["Contradicción", "Apertura anterior a la publicación", c.contradiccion.apertura_antes_de_publicacion, c.contradiccion.tratamiento],
-      ["Contradicción", "Adjudicación anterior a la apertura", c.contradiccion.adjudicacion_antes_de_apertura, c.contradiccion.tratamiento],
-      ["Formato", "CUIT con el dígito verificador repetido", c.formato.cuit_dv_repetido_corregido, c.formato.tratamiento],
-      ["Formato", "CUIT de otro formato (exterior, documentos)", c.formato.cuit_otro_formato, "se usan tal cual como clave"],
-      ["Atípico", "Adjudicaciones con monto ≤ 0", c.atipicos.adjudicaciones_monto_no_positivo, c.atipicos.tratamiento],
-      ["Referencial", "Adjudicaciones sin convocatoria", c.integridad_referencial.adjudicaciones_sin_convocatoria, "quedan fuera de los indicadores por proceso"],
-      ["Alcance", "Adjudicaciones de ventas del Estado", c.integridad_referencial.adjudicaciones_de_ventas_del_estado_excluidas, "excluidas a propósito"],
+      [T("Duplicación", "Duplication"), T("Adjudicaciones idénticas en todas las columnas", "Awards identical in every column"), c.duplicacion.adjudicaciones_filas_identicas, c.duplicacion.tratamiento],
+      [T("Contradicción", "Contradiction"), T("Apertura anterior a la publicación", "Opening before publication"), c.contradiccion.apertura_antes_de_publicacion, c.contradiccion.tratamiento],
+      [T("Contradicción", "Contradiction"), T("Adjudicación anterior a la apertura", "Award before opening"), c.contradiccion.adjudicacion_antes_de_apertura, c.contradiccion.tratamiento],
+      [T("Formato", "Format"), T("CUIT con el dígito verificador repetido", "Tax ID with a repeated check digit"), c.formato.cuit_dv_repetido_corregido, c.formato.tratamiento],
+      [T("Formato", "Format"), T("CUIT de otro formato (exterior, documentos)", "Tax ID in another format (foreign, ID documents)"), c.formato.cuit_otro_formato, T("se usan tal cual como clave", "used as they are as the key")],
+      [T("Atípico", "Outlier"), T("Adjudicaciones con monto ≤ 0", "Awards with amount ≤ 0"), c.atipicos.adjudicaciones_monto_no_positivo, c.atipicos.tratamiento],
+      [T("Referencial", "Referential"), T("Adjudicaciones sin convocatoria", "Awards without a call"), c.integridad_referencial.adjudicaciones_sin_convocatoria, T("quedan fuera de los indicadores por proceso", "left out of the per-process indicators")],
+      [T("Alcance", "Scope"), T("Adjudicaciones de ventas del Estado", "Awards of State sales"), c.integridad_referencial.adjudicaciones_de_ventas_del_estado_excluidas, T("excluidas a propósito", "excluded on purpose")],
     ].map(([tipo, detalle, cantidad, tratamiento]) => ({ tipo, detalle, cantidad, tratamiento }));
     const faltantes = Object.entries(c.faltantes).flatMap(([tabla_, vars]) =>
       Object.entries(vars).map(([variable, i]) => ({ tabla: tabla_, variable, ...i })));
@@ -348,31 +353,31 @@ async function cargarCalidad() {
     const maxR = Math.max(...v.pares.map((p) => Math.abs(p.spearman)));
     el.innerHTML = `
       <div class="kpis">
-        <div class="card kpi"><div class="valor">${num(c.filas.convocatorias_compra)}</div><div class="etiqueta">convocatorias de compra</div></div>
-        <div class="card kpi"><div class="valor">${num(c.filas.adjudicaciones_compra)}</div><div class="etiqueta">filas de adjudicación</div></div>
+        <div class="card kpi"><div class="valor">${num(c.filas.convocatorias_compra)}</div><div class="etiqueta">${T("convocatorias de compra", "procurement calls")}</div></div>
+        <div class="card kpi"><div class="valor">${num(c.filas.adjudicaciones_compra)}</div><div class="etiqueta">${T("filas de adjudicación", "award rows")}</div></div>
         <div class="card kpi"><div class="valor">${num(peor.pct_faltante, 1)}%</div>
-          <div class="etiqueta">mayor tasa de faltantes</div><div class="detalle">${esc(peor.variable)} · D2.2 acepta menos de 10%</div></div>
+          <div class="etiqueta">${T("mayor tasa de faltantes", "highest missing rate")}</div><div class="detalle">${esc(peor.variable)} · ${T("D2.2 acepta menos de 10%", "D2.2 accepts under 10%")}</div></div>
         <div class="card kpi"><div class="valor">${num(maxR, 2)}</div>
-          <div class="etiqueta">mayor correlación entre indicadores</div><div class="detalle">colineal desde 0,9</div></div>
+          <div class="etiqueta">${T("mayor correlación entre indicadores", "highest correlation between indicators")}</div><div class="detalle">${T("colineal desde 0,9", "collinear from 0.9")}</div></div>
       </div>
-      <h3>Errores en los datos (Apéndice 2 de D2.2) y qué se hace con cada uno</h3>
+      <h3>${T("Errores en los datos (Apéndice 2 de D2.2) y qué se hace con cada uno", "Data errors (D2.2 Appendix 2) and how each is handled")}</h3>
       ${tabla([
-        { k: "tipo", t: "Tipo" }, { k: "detalle", t: "Detalle" },
-        { k: "cantidad", t: "Cantidad", cls: "num", f: (x) => num(x) }, { k: "tratamiento", t: "Tratamiento", cls: "texto" },
+        { k: "tipo", t: T("Tipo", "Type") }, { k: "detalle", t: T("Detalle", "Detail") },
+        { k: "cantidad", t: T("Cantidad", "Count"), cls: "num", f: (x) => num(x) }, { k: "tratamiento", t: T("Tratamiento", "Handling"), cls: "texto" },
       ], errores)}
-      <h3>Validación de los indicadores (D2.2, 6.4 y 6.7)</h3>
-      <p class="prosa">${esc(v.criterio)} ${v.pares_con_alerta.length ? "" : "Ningún par de indicadores está colineal: cada uno aporta información propia al índice."}</p>
+      <h3>${T("Validación de los indicadores (D2.2, 6.4 y 6.7)", "Indicator validation (D2.2, 6.4 and 6.7)")}</h3>
+      <p class="prosa">${esc(v.criterio)} ${v.pares_con_alerta.length ? "" : T("Ningún par de indicadores está colineal: cada uno aporta información propia al índice.", "No pair of indicators is collinear: each adds its own information to the index.")}</p>
       ${tabla([
-        { k: "k", t: "Indicador", f: (k) => `${INDICADORES[k].n}. ${esc(INDICADORES[k].nombre)}` },
-        { k: "procesos_con_valor", t: "Procesos", cls: "num", f: (x) => num(x) },
-        { k: "media", t: "Media", cls: "num", f: (x) => num(x, 1) },
-        { k: "pct_bandera_roja", t: "% bandera roja", cls: "num", f: (x) => num(x, 2) + "%" },
-        { k: "alerta", t: "Observación", cls: "texto", f: (x, f) => x ? `${esc(x)}${f.explicacion ? `<details><summary>por qué</summary>${esc(f.explicacion)}</details>` : ""}` : "—" },
+        { k: "k", t: T("Indicador", "Indicator"), f: (k) => `${INDICADORES[k].n}. ${esc(nomInd(k))}` },
+        { k: "procesos_con_valor", t: T("Procesos", "Processes"), cls: "num", f: (x) => num(x) },
+        { k: "media", t: T("Media", "Mean"), cls: "num", f: (x) => num(x, 1) },
+        { k: "pct_bandera_roja", t: T("% bandera roja", "% red-flagged"), cls: "num", f: (x) => num(x, 2) + "%" },
+        { k: "alerta", t: T("Observación", "Remark"), cls: "texto", f: (x, f) => x ? `${esc(x)}${f.explicacion ? `<details><summary>${T("por qué", "why")}</summary>${esc(f.explicacion)}</details>` : ""}` : "—" },
       ], Object.entries(v.por_indicador).map(([k, i]) => ({ k, ...i })).sort((a, b) => INDICADORES[a.k].n - INDICADORES[b.k].n))}
-      <details><summary>Faltantes por variable</summary>${tabla([
-        { k: "tabla", t: "Tabla" }, { k: "variable", t: "Variable", cls: "mono" },
-        { k: "pct_faltante", t: "% faltante", cls: "num", f: (x) => num(x, 2) + "%" },
-        { k: "aceptable", t: "< 10%", f: (x) => x ? `<span class="tag si">sí</span>` : `<span class="tag no">no</span>` },
+      <details><summary>${T("Faltantes por variable", "Missing values by variable")}</summary>${tabla([
+        { k: "tabla", t: T("Tabla", "Table") }, { k: "variable", t: "Variable", cls: "mono" },
+        { k: "pct_faltante", t: T("% faltante", "% missing"), cls: "num", f: (x) => num(x, 2) + "%" },
+        { k: "aceptable", t: "< 10%", f: (x) => x ? `<span class="tag si">${T("sí", "yes")}</span>` : `<span class="tag no">no</span>` },
       ], faltantes)}</details>`;
   } catch (e) { error(el, e, cargarCalidad); }
 }
@@ -383,7 +388,7 @@ async function cargarFuentes() {
   try {
     const a = await api("/api/accesibilidad");
     const claseNivel = { ESTRUCTURADO: "si", SEMI_ESTRUCTURADO: "parcial" };
-    const siNo = (x) => x === true ? "sí" : x === false ? "no" : esc(x);
+    const siNo = (x) => x === true ? T("sí", "yes") : x === false ? "no" : esc(x);
     el.innerHTML = `<p class="prosa">${esc(a.criterio)}</p>
       <div class="grid2" style="margin-top:14px">` + Object.entries(a.fichas).map(([fuente, f]) => `
         <div class="card">
@@ -391,11 +396,11 @@ async function cargarFuentes() {
             <strong>${esc(fuente)}</strong><span class="tag ${claseNivel[f.nivel] || "no"}">${esc(f.nivel.replaceAll("_", " ").toLowerCase())}</span></div>
           <p class="nota">${esc(f.formato)}</p>
           <p class="prosa" style="font-size:0.85rem;margin-top:8px">${esc(f.justificacion)}</p>
-          <details><summary>Campos técnicos</summary><ul class="nota" style="padding-left:18px">
-            <li>Autenticación: ${siNo(f.requiere_autenticacion)}</li>
-            <li>User-Agent especial: ${siNo(f.requiere_user_agent_no_estandar)}</li>
-            <li>Documentada: ${siNo(f.documentada_publicamente)}</li>
-            <li>Estable entre consultas: ${siNo(f.estable_entre_requests)}</li>
+          <details><summary>${T("Campos técnicos", "Technical fields")}</summary><ul class="nota" style="padding-left:18px">
+            <li>${T("Autenticación:", "Authentication:")} ${siNo(f.requiere_autenticacion)}</li>
+            <li>${T("User-Agent especial:", "Special User-Agent:")} ${siNo(f.requiere_user_agent_no_estandar)}</li>
+            <li>${T("Documentada:", "Documented:")} ${siNo(f.documentada_publicamente)}</li>
+            <li>${T("Estable entre consultas:", "Stable between requests:")} ${siNo(f.estable_entre_requests)}</li>
           </ul></details>
         </div>`).join("") + `</div>`;
   } catch (e) { error(el, e, cargarFuentes); }
@@ -680,17 +685,23 @@ async function cargarGrafos() {
 }
 
 // ─── manual y grafos: español / ingles ────────────────────────────────────
-const CON_IDIOMA = ["#panel-manual", "#panel-grafos"];
 function cambiarIdioma(idioma) {
   idiomaActual = idioma === "en" ? "en" : "es";
   const en = idiomaActual === "en";
-  for (const panel of CON_IDIOMA) {
-    document.querySelectorAll(`${panel} [data-lang-es]`).forEach((n) => { n.hidden = en; });
-    document.querySelectorAll(`${panel} [data-lang-en]`).forEach((n) => { n.hidden = !en; });
-    document.querySelectorAll(`${panel} [data-idioma]`).forEach((b) =>
-      b.setAttribute("aria-pressed", String(b.dataset.idioma === idiomaActual)));
-  }
-  if (cargados.has("grafos")) cargarGrafos();
+  document.documentElement.lang = idiomaActual;
+  document.querySelectorAll("[data-lang-es]").forEach((n) => { n.hidden = en; });
+  document.querySelectorAll("[data-lang-en]").forEach((n) => { n.hidden = !en; });
+  // textos fijos cortos: el ingles viaja en data-en y el español se guarda al primer cambio
+  document.querySelectorAll("[data-en]").forEach((n) => {
+    if (n.dataset.es === undefined) n.dataset.es = n.innerHTML;
+    n.innerHTML = en ? n.dataset.en : n.dataset.es;
+  });
+  document.querySelectorAll("[data-idioma]").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.idioma === idiomaActual)));
+  // lo que ya se dibujo se vuelve a dibujar en el idioma nuevo
+  cargados.clear();
+  const panel = document.body.dataset.panel;
+  if (panel && CARGAS[panel]) { cargados.add(panel); CARGAS[panel](); }
   try { localStorage.setItem("integridad.idioma_manual", idiomaActual); } catch (_) { /* modo privado */ }
 }
 
