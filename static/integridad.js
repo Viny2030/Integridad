@@ -49,6 +49,11 @@ function pesosG(v) {
   if (abs >= 1e6) return "ARS " + numG(v / 1e6, 1) + " M";
   return "ARS " + numG(v);
 }
+const conIdioma = (ruta) => idiomaActual === "en" ? ruta + "?lang=en" : ruta;
+const VALORES_EN = { si: "yes", parcial: "partial", no: "no", cercana: "close", aceptable: "acceptable",
+  marginal: "marginal", "no conforme": "nonconforming", ESTRUCTURADO: "structured", SEMI_ESTRUCTURADO: "semi structured",
+  NO_LEGIBLE_POR_MAQUINA: "not machine readable", SIN_PUBLICACION: "not published" };
+const valor = (v) => idiomaActual === "en" ? (VALORES_EN[v] || v) : v;
 const msgCalculo = () => T(MSG_PRIMER_CALCULO, "Loading… the first calculation can take a few seconds.");
 
 // ─── utilidades ───────────────────────────────────────────────────────────
@@ -272,7 +277,7 @@ async function cargarBenford() {
       { k: "montos_analizados", t: T("Montos", "Amounts"), cls: "num", f: (v) => num(v) },
       { k: "chi_cuadrado", t: "Chi²", cls: "num", f: (v) => num(v, 1) },
       { k: "mad", t: "MAD", cls: "num", f: (v) => num(v, 4) },
-      { k: "conformidad_nigrini", t: T("Conformidad (Nigrini)", "Conformity (Nigrini)") },
+      { k: "conformidad_nigrini", t: T("Conformidad (Nigrini)", "Conformity (Nigrini)"), f: (v) => esc(valor(v)) },
       { k: "ind_benford", t: T("Puntaje (7)", "Score (7)"), cls: "num", f: (v) => score(v) },
     ], filas.slice(0, 300));
   } catch (e) { error(el, e, cargarBenford); }
@@ -282,7 +287,7 @@ async function cargarMetodologia() {
   const el = $("#metodologia-contenido");
   cargando(el, msgCalculo());
   try {
-    const m = await api("/api/onc/metodologia");
+    const m = await api(conIdioma("/api/onc/metodologia"));
     const disp = m.disponibilidad_por_indicador_pct;
     const motivo = Object.fromEntries(Object.entries(m.no_disponibles).map(([k, v]) => [parseInt(k, 10), v]));
     const porNumero = Object.fromEntries(Object.entries(INDICADORES).map(([k, i]) => [i.n, k]));
@@ -323,7 +328,7 @@ async function cargarMetodologia() {
       ${tabla([
         { k: "grupo", t: T("Grupo", "Group") },
         { k: "variable", t: "Variable" },
-        { k: "disponible", t: T("En COMPR.AR", "In COMPR.AR"), f: (v) => `<span class="tag ${esc(v)}">${esc(v)}</span>` },
+        { k: "disponible", t: T("En COMPR.AR", "In COMPR.AR"), f: (v) => `<span class="tag ${esc(v)}">${esc(valor(v))}</span>` },
         { k: "columna_compr_ar", t: T("Columna", "Column"), cls: "mono" },
         { k: "nota", t: T("Nota", "Note"), cls: "texto" },
       ], vm.variables)}
@@ -336,7 +341,7 @@ async function cargarCalidad() {
   const el = $("#calidad-contenido");
   cargando(el, msgCalculo());
   try {
-    const [c, v] = await Promise.all([api("/api/onc/calidad"), api("/api/onc/validacion")]);
+    const [c, v] = await Promise.all([api(conIdioma("/api/onc/calidad")), api(conIdioma("/api/onc/validacion"))]);
     const errores = [
       [T("Duplicación", "Duplication"), T("Adjudicaciones idénticas en todas las columnas", "Awards identical in every column"), c.duplicacion.adjudicaciones_filas_identicas, c.duplicacion.tratamiento],
       [T("Contradicción", "Contradiction"), T("Apertura anterior a la publicación", "Opening before publication"), c.contradiccion.apertura_antes_de_publicacion, c.contradiccion.tratamiento],
@@ -386,14 +391,14 @@ async function cargarFuentes() {
   const el = $("#fuentes-contenido");
   cargando(el);
   try {
-    const a = await api("/api/accesibilidad");
+    const a = await api(conIdioma("/api/accesibilidad"));
     const claseNivel = { ESTRUCTURADO: "si", SEMI_ESTRUCTURADO: "parcial" };
     const siNo = (x) => x === true ? T("sí", "yes") : x === false ? "no" : esc(x);
     el.innerHTML = `<p class="prosa">${esc(a.criterio)}</p>
       <div class="grid2" style="margin-top:14px">` + Object.entries(a.fichas).map(([fuente, f]) => `
         <div class="card">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-            <strong>${esc(fuente)}</strong><span class="tag ${claseNivel[f.nivel] || "no"}">${esc(f.nivel.replaceAll("_", " ").toLowerCase())}</span></div>
+            <strong>${esc(fuente)}</strong><span class="tag ${claseNivel[f.nivel] || "no"}">${esc(idiomaActual === "en" ? valor(f.nivel) : f.nivel.replaceAll("_", " ").toLowerCase())}</span></div>
           <p class="nota">${esc(f.formato)}</p>
           <p class="prosa" style="font-size:0.85rem;margin-top:8px">${esc(f.justificacion)}</p>
           <details><summary>${T("Campos técnicos", "Technical fields")}</summary><ul class="nota" style="padding-left:18px">
