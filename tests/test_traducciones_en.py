@@ -34,5 +34,5 @@ def test_traducir_cambia_textos_y_nombres_de_fuente_pero_no_claves():
 
 def test_la_api_responde_en_ingles_solo_si_se_pide():
     cliente = main.app.test_client()
-    assert cliente.get("/api/accesibilidad").get_json()["criterio"].startswith("D2.2 seccion")
+    assert cliente.get("/api/accesibilidad").get_json()["criterio"].startswith("D2.2 sección")
     assert cliente.get("/api/accesibilidad?lang=en").get_json()["criterio"].startswith("D2.2 section")

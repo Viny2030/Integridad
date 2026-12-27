@@ -217,6 +217,15 @@ def _explicado(dato):
     return jsonify(traducir(dato) if request.args.get("lang") == "en" else dato)
 
 
+def _sin_sigla_nan(dato):
+    """Los documentos ya publicados en la base todavia dicen "(NaN)"."""
+    if isinstance(dato, dict):
+        return {k: _sin_sigla_nan(v) for k, v in dato.items()}
+    if isinstance(dato, list):
+        return [_sin_sigla_nan(v) for v in dato]
+    return dato.replace(" (NaN)", "") if isinstance(dato, str) else dato
+
+
 def _limite(default: int, maximo: int = 5000) -> int:
     """limit del query string acotado a [0, maximo]: head(-n) devuelve todas
     las filas MENOS las ultimas n, asi que un limit negativo devolvia casi todo."""
@@ -327,7 +336,7 @@ def api_onc_resumen():
 @app.route("/api/onc/calidad")
 def api_onc_calidad():
     # D2.2 5.2.3 / Apendice 2: faltantes, duplicados, contradicciones, formatos, atipicos
-    return _explicado(_documento("calidad", lambda r: r["calidad_datos"]))
+    return _explicado(_sin_sigla_nan(_documento("calidad", lambda r: r["calidad_datos"])))
 
 
 @app.route("/api/onc/validacion")

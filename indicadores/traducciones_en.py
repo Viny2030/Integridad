@@ -155,8 +155,8 @@ TEXTOS = {
         'opening more than 365 days after publication, or any date later than today + 1 year: treated as missing (the period that depended on them is not computed)',
     'Benford ignora montos no positivos; la participacion y los montos en pesos suman los ceros y descartan los negativos (con uno negativo la participacion de un proveedor podia superar el 100% y el indicador 8 dar menos de 0)':
         "Benford ignores non-positive amounts; shares and peso amounts add the zeros and drop the negative ones (with a negative one a supplier's share could exceed 100% and indicator 8 fall below 0)",
-    'el plazo afectado queda sin calcular (NaN) y el indicador 4 o 5 de ese proceso no puntua':
-        'the affected period is not computed (NaN) and indicator 4 or 5 of that process is not scored',
+    'el plazo afectado queda sin calcular y el indicador 4 o 5 de ese proceso no puntua':
+        'the affected period is not computed and indicator 4 or 5 of that process is not scored',
     'D2.2 seccion 5.2.3 y Apendice 2 (tipos de error comunes). Faltantes aceptables: menos de 10%.':
         'D2.2 section 5.2.3 and Appendix 2 (common error types). Acceptable missing values: under 10%.',
     'se informan pero no se descartan: el CSV no trae un id de linea y dos solicitudes de provision identicas el mismo dia pueden ser legitimas (medido 2026-12-12: son filas SPR de licitaciones con decenas o cientos de renglones, 0,02% del monto)':
@@ -177,7 +177,7 @@ TEXTOS = {
         'collinear: measures the same thing and weighs twice in the index',
     'correlacion negativa: va contra lo esperado':
         'negative correlation: goes against what is expected',
-    'D2.2 seccion 5.2.4: cuatro categorias segun el formato en que se obtienen los datos. Documentacion, autenticacion, headers y estabilidad se informan aparte y no cambian la categoria.':
+    'D2.2 sección 5.2.4: cuatro categorías según el formato en que se obtienen los datos. Documentación, autenticación, headers y estabilidad se informan aparte y no cambian la categoría.':
         'D2.2 section 5.2.4: four categories by the format in which the data is obtained. Documentation, authentication, headers and stability are reported separately and do not change the category.',
     'base relacional descargable (bulk o API) a csv/json':
         'downloadable relational base (bulk or API) as csv/json',
@@ -185,47 +185,47 @@ TEXTOS = {
         'part of the data only with manual cleaning (e.g. scanned PDFs)',
     'HTML que se puede scrapear y parsear':
         'HTML that can be scraped and parsed',
-    'no hay publicacion de datos':
+    'no hay publicación de datos':
         'no data publication',
     'ArgentinaDatos (feriados)':
         'ArgentinaDatos (holidays)',
     'API REST JSON (/v1/feriados/{anio})':
         'JSON REST API (/v1/feriados/{anio})',
-    'API publica en JSON. Es dato de referencia: se versiona en data/referencia/feriados_nacionales.csv y se actualiza a mano (tareas/actualizar_feriados.py).':
+    'API pública en JSON. Es dato de referencia: se versiona en data/referencia/feriados_nacionales.csv y se actualiza a mano (tareas/actualizar_feriados.py).':
         'Public JSON API. It is reference data: versioned in data/referencia/feriados_nacionales.csv and updated by hand (tareas/actualizar_feriados.py).',
     'BCRA (Estadisticas Cambiarias v1.0)':
         'BCRA (Exchange Statistics v1.0)',
     'API REST JSON paginada (/Cotizaciones/{moneda})':
         'Paginated JSON REST API (/Cotizaciones/{moneda})',
-    'API publica en JSON, sin autenticacion (fuentes/bcra_cambio.py).':
+    'API pública en JSON, sin autenticación (fuentes/bcra_cambio.py).':
         'Public JSON API, no authentication (fuentes/bcra_cambio.py).',
     'HTML por aviso individual (sin API ni bulk download)':
         'HTML per individual notice (no API or bulk download)',
-    "HTML que se scrapea aviso por aviso (verificacion_fuente.py, cuits_bora.py): 'semi-structured' en D2.2. Es el caso mas dificil de esa categoria: sin descarga masiva, con redaccion libre que varia entre organismos y que responde 429 (Retry-After 600) despues de ~20 requests seguidas.":
+    "HTML que se scrapea aviso por aviso (verificacion_fuente.py, cuits_bora.py): 'semi-structured' en D2.2. Es el caso mas difícil de esa categoría: sin descarga masiva, con redacción libre que varia entre organismos y que responde 429 (Retry-After 600) despues de ~20 requests seguidas.":
         "HTML scraped notice by notice (verificacion_fuente.py, cuits_bora.py): 'semi-structured' in D2.2. It is the hardest case of that category: no bulk download, free wording that varies across agencies, and it answers 429 (Retry-After 600) after ~20 requests in a row.",
     "CSV de descarga masiva (Convocatorias.csv, Adjudicaciones.csv), separador ';', UTF-8 con BOM":
         "Bulk-download CSV (Convocatorias.csv, Adjudicaciones.csv), ';' separator, UTF-8 with BOM",
-    "Descarga masiva en CSV del portal de datos abiertos, sin autenticacion: es la categoria 'structured format' de D2.2. La ONC declara actualizacion semestral; no trae cantidad de ofertas (ver /api/onc/metodologia, variables_minimas).":
+    "Descarga masiva en CSV del portal de datos abiertos, sin autenticación: es la categoría 'structured format' de D2.2. La ONC declara actualización semestral; no trae cantidad de ofertas (ver /api/onc/metodologia, variables_minimas).":
         "Bulk CSV download from the open data portal, no authentication: the D2.2 'structured format' category. The Procurement Office declares a six-monthly update; it does not include the number of bids (see /api/onc/metodologia, variables_minimas).",
-    'JSON via HTTP (/api/licitaciones/datos), snapshot por dia via ?fecha=YYYY-MM-DD. Sin CSV (no existe /api/contratos.csv en este servicio pese al nombre del dominio) y sin endpoint de historico: armar una serie de varios dias implica pedir un dia a la vez.':
+    'JSON via HTTP (/api/licitaciones/datos), snapshot por dia via ?fecha=YYYY-MM-DD. Sin CSV (no existe /api/contratos.csv en este servicio pese al nombre del dominio) y sin endpoint de historico: armar una serie de varios días implica pedir un dia a la vez.':
         'JSON over HTTP (/api/licitaciones/datos), daily snapshot via ?fecha=YYYY-MM-DD. No CSV (there is no /api/contratos.csv in this service despite the domain name) and no history endpoint: building a series of several days means asking one day at a time.',
-    "API en JSON: categoria 'structured' de D2.2. Sus limites van en los campos tecnicos: el schema de respuesta declarado en /docs es un objeto vacio (documentada_publicamente False) y no hay historico ni descarga masiva, solo un snapshot por dia.":
+    "API en JSON: categoría 'structured' de D2.2. Sus limites van en los campos técnicos: el schema de respuesta declarado en /docs es un objeto vacío (documentada_publicamente False) y no hay historico ni descarga masiva, solo un snapshot por dia.":
         "JSON API: D2.2 'structured' category. Its limits are in the technical fields: the response schema declared in /docs is an empty object (documentada_publicamente False) and there is no history or bulk download, only a daily snapshot.",
-    'Buscador web ASP.NET WebForms con sesion, sin API publica':
+    'Buscador web ASP.NET WebForms con sesión, sin API pública':
         'ASP.NET WebForms web search with session, no public API',
-    "HTML scrapeable sin login: 'semi-structured' en D2.2. Las URL llevan un ID de sesion ('(X(1)A(...))' + AspxAutoDetectCookieSupport, tipico de ASP.NET WebForms), asi que los links no son estables entre sesiones. Los mismos procesos estan en descarga masiva en datos.gob.ar (ver 'COMPR.AR (datos.gob.ar, ONC)'), que es lo que usa integridad.":
+    "HTML scrapeable sin login: 'semi-structured' en D2.2. Las URL llevan un ID de sesión ('(X(1)A(...))' + AspxAutoDetectCookieSupport, tipico de ASP.NET WebForms), asi que los links no son estables entre sesiones. Los mismos procesos estan en descarga masiva en datos.gob.ar (ver 'COMPR.AR (datos.gob.ar, ONC)'), que es lo que usa integridad.":
         "Scrapeable HTML without login: 'semi-structured' in D2.2. The URLs carry a session ID ('(X(1)A(...))' + AspxAutoDetectCookieSupport, typical of ASP.NET WebForms), so links are not stable across sessions. The same processes are in bulk download at datos.gob.ar (see 'COMPR.AR (datos.gob.ar, ONC)'), which is what integridad. uses.",
     'CSV vía HTTP (contratos.csv), delimitado por punto y coma':
         'CSV over HTTP (contratos.csv), semicolon delimited',
-    "CSV completo por API, documentado en OpenAPI: categoria 'structured' de D2.2. El User-Agent de navegador que pide para no responder 403 queda en requiere_user_agent_no_estandar; no cambia la categoria. Nota (2026-12-05): no se pudo reproducir el 403 ni sin User-Agent ni con el de python-requests -- puede ser proteccion intermitente o por IP; no reescribir ese campo sin volver a confirmarlo.":
+    "CSV completo por API, documentado en OpenAPI: categoría 'structured' de D2.2. El User-Agent de navegador que pide para no responder 403 queda en requiere_user_agent_no_estandar; no cambia la categoría. Nota (2026-12-05): no se pudo reproducir el 403 ni sin User-Agent ni con el de python-requests -- puede ser protección intermitente o por IP; no reescribir ese campo sin volver a confirmarlo.":
         "Full CSV via API, documented in OpenAPI: D2.2 'structured' category. The browser User-Agent it requires to avoid a 403 is recorded in requiere_user_agent_no_estandar; it does not change the category. Note (2026-12-05): the 403 could not be reproduced either without User-Agent or with python-requests' one -- it may be intermittent or IP-based protection; do not rewrite that field without confirming it again.",
     'API REST (FastAPI) + CSVs publicados en el repo':
         'REST API (FastAPI) + CSVs published in the repository',
-    'API documentada via OpenAPI/Swagger, sin autenticacion ni headers especiales.':
+    'API documentada via OpenAPI/Swagger, sin autenticación ni headers especiales.':
         'API documented via OpenAPI/Swagger, no authentication or special headers.',
     'API REST (FastAPI), JSON. Titulo real: "Monitor IRI API" v2.0.0':
         'REST API (FastAPI), JSON. Actual title: "Monitor IRI API" v2.0.0',
-    'API publica, documentada y sin autenticacion. Independiente del hallazgo de confiabilidad.py sobre colinealidad en el IRI: ese es un problema de METODOLOGIA del indice, no de accesibilidad de la fuente.':
+    'API pública, documentada y sin autenticación. Independiente del hallazgo de confiabilidad.py sobre colinealidad en el IRI: ese es un problema de METODOLOGIA del indice, no de accesibilidad de la fuente.':
         'Public, documented API without authentication. Unrelated to the finding in confiabilidad.py about collinearity in the IRI: that is a problem of the index METHODOLOGY, not of source accessibility.',
 }
 

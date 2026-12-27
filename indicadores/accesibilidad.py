@@ -28,14 +28,14 @@ por su API (decla, monitor.). estable_entre_requests "completar" se resuelve
 con el registro diario de tareas/registrar_esquemas.py.
 """
 
-CRITERIO_D22 = ("D2.2 seccion 5.2.4: cuatro categorias segun el formato en que se obtienen los datos. "
-                "Documentacion, autenticacion, headers y estabilidad se informan aparte y no cambian la categoria.")
+CRITERIO_D22 = ("D2.2 sección 5.2.4: cuatro categorías según el formato en que se obtienen los datos. "
+                "Documentación, autenticación, headers y estabilidad se informan aparte y no cambian la categoría.")
 
 NIVELES = {
     "ESTRUCTURADO": "base relacional descargable (bulk o API) a csv/json",
     "SEMI_ESTRUCTURADO": "HTML que se puede scrapear y parsear",
     "NO_LEGIBLE_POR_MAQUINA": "parte de los datos solo con limpieza manual (ej. PDF escaneados)",
-    "SIN_PUBLICACION": "no hay publicacion de datos",
+    "SIN_PUBLICACION": "no hay publicación de datos",
 }
 
 FICHA_ACCESIBILIDAD = {
@@ -49,8 +49,8 @@ FICHA_ACCESIBILIDAD = {
         "requiere_convenio_o_pedido": False,
         "nivel": "ESTRUCTURADO",
         "justificacion": (
-            "Descarga masiva en CSV del portal de datos abiertos, sin autenticacion: es la categoria "
-            "'structured format' de D2.2. La ONC declara actualizacion semestral; no trae cantidad de "
+            "Descarga masiva en CSV del portal de datos abiertos, sin autenticación: es la categoría "
+            "'structured format' de D2.2. La ONC declara actualización semestral; no trae cantidad de "
             "ofertas (ver /api/onc/metodologia, variables_minimas)."
         ),
     },
@@ -62,7 +62,7 @@ FICHA_ACCESIBILIDAD = {
         "estable_entre_requests": "completar",
         "requiere_convenio_o_pedido": False,
         "nivel": "ESTRUCTURADO",
-        "justificacion": "API publica en JSON, sin autenticacion (fuentes/bcra_cambio.py).",
+        "justificacion": "API pública en JSON, sin autenticación (fuentes/bcra_cambio.py).",
     },
     "ArgentinaDatos (feriados)": {
         "formato": "API REST JSON (/v1/feriados/{anio})",
@@ -73,7 +73,7 @@ FICHA_ACCESIBILIDAD = {
         "requiere_convenio_o_pedido": False,
         "nivel": "ESTRUCTURADO",
         "justificacion": (
-            "API publica en JSON. Es dato de referencia: se versiona en "
+            "API pública en JSON. Es dato de referencia: se versiona en "
             "data/referencia/feriados_nacionales.csv y se actualiza a mano (tareas/actualizar_feriados.py)."
         ),
     },
@@ -88,10 +88,10 @@ FICHA_ACCESIBILIDAD = {
         # --- categoria D2.2 ---
         "nivel": "ESTRUCTURADO",
         "justificacion": (
-            "CSV completo por API, documentado en OpenAPI: categoria 'structured' de D2.2. El User-Agent "
+            "CSV completo por API, documentado en OpenAPI: categoría 'structured' de D2.2. El User-Agent "
             "de navegador que pide para no responder 403 queda en requiere_user_agent_no_estandar; no "
-            "cambia la categoria. Nota (2026-12-05): no se pudo reproducir el 403 ni sin User-Agent ni "
-            "con el de python-requests -- puede ser proteccion intermitente o por IP; no reescribir ese "
+            "cambia la categoría. Nota (2026-12-05): no se pudo reproducir el 403 ni sin User-Agent ni "
+            "con el de python-requests -- puede ser protección intermitente o por IP; no reescribir ese "
             "campo sin volver a confirmarlo."
         ),
     },
@@ -103,7 +103,7 @@ FICHA_ACCESIBILIDAD = {
             "JSON via HTTP (/api/licitaciones/datos), snapshot por dia via "
             "?fecha=YYYY-MM-DD. Sin CSV (no existe /api/contratos.csv en este "
             "servicio pese al nombre del dominio) y sin endpoint de historico: "
-            "armar una serie de varios dias implica pedir un dia a la vez."
+            "armar una serie de varios días implica pedir un dia a la vez."
         ),
         "requiere_autenticacion": False,
         "requiere_user_agent_no_estandar": False,
@@ -112,8 +112,8 @@ FICHA_ACCESIBILIDAD = {
         "requiere_convenio_o_pedido": False,
         "nivel": "ESTRUCTURADO",
         "justificacion": (
-            "API en JSON: categoria 'structured' de D2.2. Sus limites van en los campos tecnicos: el "
-            "schema de respuesta declarado en /docs es un objeto vacio (documentada_publicamente False) y "
+            "API en JSON: categoría 'structured' de D2.2. Sus limites van en los campos técnicos: el "
+            "schema de respuesta declarado en /docs es un objeto vacío (documentada_publicamente False) y "
             "no hay historico ni descarga masiva, solo un snapshot por dia."
         ),
     },
@@ -127,12 +127,12 @@ FICHA_ACCESIBILIDAD = {
         "nivel": "SEMI_ESTRUCTURADO",
         "justificacion": (
             "HTML que se scrapea aviso por aviso (verificacion_fuente.py, cuits_bora.py): 'semi-structured' "
-            "en D2.2. Es el caso mas dificil de esa categoria: sin descarga masiva, con redaccion libre "
+            "en D2.2. Es el caso mas difícil de esa categoría: sin descarga masiva, con redacción libre "
             "que varia entre organismos y que responde 429 (Retry-After 600) despues de ~20 requests seguidas."
         ),
     },
     "comprar.gob.ar": {
-        "formato": "Buscador web ASP.NET WebForms con sesion, sin API publica",
+        "formato": "Buscador web ASP.NET WebForms con sesión, sin API pública",
         "requiere_autenticacion": False,  # verificado: no hay login, solo bootstrap de sesion (redirect 302 inicial)
         "requiere_user_agent_no_estandar": False,  # verificado: el redirect de sesion ocurre igual con o sin UA
         "documentada_publicamente": False,
@@ -140,7 +140,7 @@ FICHA_ACCESIBILIDAD = {
         "requiere_convenio_o_pedido": False,
         "nivel": "SEMI_ESTRUCTURADO",
         "justificacion": (
-            "HTML scrapeable sin login: 'semi-structured' en D2.2. Las URL llevan un ID de sesion "
+            "HTML scrapeable sin login: 'semi-structured' en D2.2. Las URL llevan un ID de sesión "
             "('(X(1)A(...))' + AspxAutoDetectCookieSupport, tipico de ASP.NET WebForms), asi que los links "
             "no son estables entre sesiones. Los mismos procesos estan en descarga masiva en datos.gob.ar "
             "(ver 'COMPR.AR (datos.gob.ar, ONC)'), que es lo que usa integridad."
@@ -154,7 +154,7 @@ FICHA_ACCESIBILIDAD = {
         "estable_entre_requests": "completar",
         "requiere_convenio_o_pedido": False,
         "nivel": "ESTRUCTURADO",
-        "justificacion": "API documentada via OpenAPI/Swagger, sin autenticacion ni headers especiales.",
+        "justificacion": "API documentada via OpenAPI/Swagger, sin autenticación ni headers especiales.",
     },
     "monitor.": {
         # integridad. no consume datos de monitor. (solo se investigo su codigo/
@@ -168,7 +168,7 @@ FICHA_ACCESIBILIDAD = {
         "requiere_convenio_o_pedido": False,
         "nivel": "ESTRUCTURADO",
         "justificacion": (
-            "API publica, documentada y sin autenticacion. Independiente del hallazgo de confiabilidad.py "
+            "API pública, documentada y sin autenticación. Independiente del hallazgo de confiabilidad.py "
             "sobre colinealidad en el IRI: ese es un problema de METODOLOGIA del indice, no de "
             "accesibilidad de la fuente."
         ),
