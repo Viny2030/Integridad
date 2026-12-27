@@ -137,7 +137,7 @@ def calidad_datos(conv: pd.DataFrame, adj: pd.DataFrame) -> dict:
         "contradiccion": {
             "apertura_antes_de_publicacion": int(apertura_antes.sum()),
             "adjudicacion_antes_de_apertura": int(adj_antes.sum()),
-            "tratamiento": "el plazo afectado queda sin calcular (NaN) y el indicador 4 o 5 de ese proceso "
+            "tratamiento": "el plazo afectado queda sin calcular y el indicador 4 o 5 de ese proceso "
                            "no puntua",
         },
         "formato": {
