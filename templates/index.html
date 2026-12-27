@@ -100,45 +100,71 @@
 
     <!-- ─── GRAFOS ─── -->
     <section class="panel" id="panel-grafos">
-      <h2>Grafos</h2>
-      <p class="lead">Redes armadas sobre todos los procesos evaluados: quién le compra a quién, cómo se
+      <div class="grafos-cabecera">
+        <h2><span data-lang-es>Grafos</span><span data-lang-en hidden>Graphs</span></h2>
+        <div class="idioma" role="group" aria-label="Idioma / Language">
+          <button type="button" data-idioma="es" aria-pressed="true">Español</button>
+          <button type="button" data-idioma="en" aria-pressed="false">English</button>
+        </div>
+      </div>
+      <p class="lead" data-lang-es>Redes armadas sobre todos los procesos evaluados: quién le compra a quién, cómo se
         relacionan los indicadores entre sí y de dónde sale cada uno. Como el resto del sitio, muestran señales
         para revisar, no pruebas.</p>
+      <p class="lead" data-lang-en hidden>Networks built over every evaluated process: who buys from whom, how the
+        indicators relate to each other and where each one comes from. Like the rest of the site, they show signals
+        to review, not evidence.</p>
       <div class="card grafo-card">
-        <h3>Red organismo – proveedor</h3>
-        <p class="nota">Cada arista une un organismo (SAF, <span class="leyenda"><i class="cuadro"></i>cuadrado</span>)
-          con un proveedor que ganó procesos ahí (<span class="leyenda"><i class="circulo"></i>círculo</span>).
-          Grosor = monto adjudicado. Color de la arista = % de esos procesos con alguna bandera roja:
+        <h3><span data-lang-es>Red organismo – proveedor</span><span data-lang-en hidden>Agency – supplier network</span></h3>
+        <p class="nota" data-lang-es>Cada línea une un organismo (SAF, <span class="leyenda"><i class="cuadro"></i>cuadrado</span>, a la izquierda)
+          con un proveedor que ganó procesos ahí (<span class="leyenda"><i class="circulo"></i>círculo</span>, a la derecha).
+          Grosor = monto adjudicado. Color de la línea = % de esos procesos con alguna bandera roja:
           <span class="leyenda"><i style="background:var(--text-muted)"></i>menos de 25%</span>
           <span class="leyenda"><i style="background:var(--accent-amber)"></i>25–75%</span>
           <span class="leyenda"><i style="background:var(--accent-red)"></i>75% o más</span>
           Borde rojo en un proveedor = bandera roja en mercados distintos (9).
           <strong>Hacé clic en un nodo</strong> para ver su propia red.</p>
+        <p class="nota" data-lang-en hidden>Each line links an agency (SAF, <span class="leyenda"><i class="cuadro"></i>square</span>, on the left)
+          to a supplier that won processes there (<span class="leyenda"><i class="circulo"></i>circle</span>, on the right).
+          Thickness = awarded amount. Line colour = % of those processes with a red flag:
+          <span class="leyenda"><i style="background:var(--text-muted)"></i>under 25%</span>
+          <span class="leyenda"><i style="background:var(--accent-amber)"></i>25–75%</span>
+          <span class="leyenda"><i style="background:var(--accent-red)"></i>75% or more</span>
+          Red border on a supplier = red flag on distinct markets (9).
+          <strong>Click a node</strong> to see its own network.</p>
         <div class="ejemplos-red" id="red-ejemplos"></div>
         <form class="filtros" id="form-red">
-          <label>Nro. SAF <input name="saf" placeholder="ej. 337" inputmode="numeric"></label>
-          <label>CUIT del proveedor <input name="cuit" placeholder="11 dígitos" inputmode="numeric"></label>
-          <label>Aristas <select name="limit"><option selected>20</option><option>40</option><option>60</option>
+          <label><span data-lang-es>Nro. SAF</span><span data-lang-en hidden>SAF number</span> <input name="saf" placeholder="ej. 337" inputmode="numeric"></label>
+          <label><span data-lang-es>CUIT del proveedor</span><span data-lang-en hidden>Supplier tax ID (CUIT)</span> <input name="cuit" placeholder="11 dígitos / digits" inputmode="numeric"></label>
+          <label><span data-lang-es>Aristas</span><span data-lang-en hidden>Edges</span> <select name="limit"><option selected>20</option><option>40</option><option>60</option>
             <option>100</option><option>200</option><option>300</option></select></label>
-          <button class="primario" type="submit">Ver red</button>
+          <button class="primario" type="submit"><span data-lang-es>Ver red</span><span data-lang-en hidden>Show network</span></button>
         </form>
         <div id="grafo-red"></div>
       </div>
       <div class="card grafo-card">
-        <h3>Red de correlaciones entre indicadores</h3>
-        <p class="nota">Cada nodo es un indicador de D2.2; cada arista, la correlación de Spearman entre los
+        <h3><span data-lang-es>Red de correlaciones entre indicadores</span><span data-lang-en hidden>Indicator correlation network</span></h3>
+        <p class="nota" data-lang-es>Cada nodo es un indicador de D2.2; cada línea, la correlación de Spearman entre los
           puntajes de dos indicadores sobre los mismos procesos. Más gruesa = correlación más fuerte.
           <span class="leyenda"><i style="background:var(--accent-blue)"></i>positiva</span>
           <span class="leyenda"><i style="background:var(--accent-amber)"></i>negativa</span>
           <span class="leyenda"><i style="background:var(--accent-red)"></i>colineal (|r| ≥ 0,9)</span>
           El tamaño del nodo es el % de procesos con bandera roja en ese indicador. Pasá el cursor por nodos y
-          aristas para ver los valores; se ocultan las aristas con |r| &lt; 0,05.</p>
+          líneas para ver los valores; se ocultan las líneas con |r| &lt; 0,05.</p>
+        <p class="nota" data-lang-en hidden>Each node is a D2.2 indicator; each line, the Spearman correlation between the
+          scores of two indicators over the same processes. Thicker = stronger correlation.
+          <span class="leyenda"><i style="background:var(--accent-blue)"></i>positive</span>
+          <span class="leyenda"><i style="background:var(--accent-amber)"></i>negative</span>
+          <span class="leyenda"><i style="background:var(--accent-red)"></i>collinear (|r| ≥ 0.9)</span>
+          Node size is the % of processes red-flagged on that indicator. Hover over nodes and lines to see the
+          values; lines with |r| &lt; 0.05 are hidden.</p>
         <div id="grafo-correlaciones"></div>
       </div>
       <div class="card grafo-card">
-        <h3>Flujo de datos: de la fuente al índice</h3>
-        <p class="nota">Qué datos alimentan cada indicador calculado y cómo se combinan en el índice de
+        <h3><span data-lang-es>Flujo de datos: de la fuente al índice</span><span data-lang-en hidden>Data flow: from source to index</span></h3>
+        <p class="nota" data-lang-es>Qué datos alimentan cada indicador calculado y cómo se combinan en el índice de
           integridad. Las fuentes punteadas son de referencia (conversión de moneda y calendario).</p>
+        <p class="nota" data-lang-en hidden>Which data feeds each computed indicator and how they combine into the
+          integrity index. Dashed sources are reference data (currency conversion and calendar).</p>
         <div id="grafo-flujo"></div>
       </div>
     </section>
@@ -205,6 +231,19 @@
             nodo para ver su red), red de correlaciones entre indicadores y flujo de datos.</li>
           <li><a href="#calidad">Calidad y validación</a>: errores de los datos, faltantes y colinealidad.</li>
           <li><a href="#fuentes">Fuentes</a>: accesibilidad de cada fuente según D2.2.</li>
+        </ul>
+
+        <h4>Grafo de funcionamiento: cómo trabaja el sitio</h4>
+        <p>De las fuentes a lo que se publica. Si no se ve acá,
+          <a href="https://mapa.ecosistematransparencia.com.ar/funcionamiento?sitio=integridad&amp;lang=es" target="_blank" rel="noopener">abrilo en el Mapa de Transparencia</a>.</p>
+        <iframe class="funcionamiento" src="https://mapa.ecosistematransparencia.com.ar/funcionamiento?sitio=integridad&amp;embed=1&amp;lang=es" loading="lazy"
+          title="Grafo de funcionamiento de integridad."></iframe>
+        <h4>Grafos de información: los datos del sitio</h4>
+        <p>Están en <a href="#grafos">Grafos</a>, en español e inglés:</p>
+        <ul>
+          <li><strong>Organismo – proveedor</strong>: organismos a la izquierda y proveedores a la derecha, todos con su nombre. La línea es más gruesa cuanto mayor es el monto y cambia de color según el porcentaje de procesos con bandera roja. Clic en un nodo para ver su red.</li>
+          <li><strong>Correlaciones entre indicadores</strong>: sirve para ver si dos indicadores miden casi lo mismo (|r| ≥ 0,9).</li>
+          <li><strong>Flujo de datos</strong>: qué dato alimenta cada indicador y cómo se llega al índice.</li>
         </ul>
 
         <h3>5. Un caso de uso paso a paso</h3>
@@ -339,6 +378,19 @@ GET /api/onc/metodologia · /api/onc/calidad · /api/onc/validacion · /api/acce
           <li><a href="#calidad">Calidad y validación</a> (quality and validation): data errors, missing values
             and collinearity.</li>
           <li><a href="#fuentes">Fuentes</a> (sources): accessibility of each source according to D2.2.</li>
+        </ul>
+
+        <h4>Functioning graph: how the site works</h4>
+        <p>From the sources to what is published. If it does not show here,
+          <a href="https://mapa.ecosistematransparencia.com.ar/funcionamiento?sitio=integridad&amp;lang=en" target="_blank" rel="noopener">open it on the Transparency Map</a>.</p>
+        <iframe class="funcionamiento" src="https://mapa.ecosistematransparencia.com.ar/funcionamiento?sitio=integridad&amp;embed=1&amp;lang=en" loading="lazy"
+          title="Functioning graph of integridad."></iframe>
+        <h4>Information graphs: the site's data</h4>
+        <p>They are in <a href="#grafos">Grafos</a> (graphs), in Spanish and English:</p>
+        <ul>
+          <li><strong>Agency – supplier</strong>: agencies on the left and suppliers on the right, all named. The line is thicker the larger the amount and changes colour with the share of red-flagged processes. Click a node to see its network.</li>
+          <li><strong>Correlations between indicators</strong>: shows whether two indicators measure almost the same thing (|r| ≥ 0.9).</li>
+          <li><strong>Data flow</strong>: which data feeds each indicator and how the index is obtained.</li>
         </ul>
 
         <h3>5. A step-by-step use case</h3>
