@@ -1,0 +1,111 @@
+# Tareas periodicas de Integridad. Lo diario esta en registro_diario.yml.
+#
+#   semanal  (lunes)        pruebas y control de la frescura del sitio publicado
+#   mensual  (dia 3)        recarga COMPR.AR en la base del sitio y actualiza feriados
+#
+# La ONC publica cada seis meses: con la recarga mensual los datos nuevos entran
+# a lo sumo un mes despues. Los analisis causales (tareas/estimar_*) no se
+# programan: son estudios con diseño previo y se corren a mano.
+#
+# La recarga necesita el secreto DATABASE_URL (direccion PUBLICA de PostgreSQL
+# de Railway) en Settings > Secrets and variables > Actions.
+name: Actualizacion periodica
+
+on:
+  schedule:
+    - cron: "0 13 * * 1"   # lunes 10:00 hora argentina
+    - cron: "0 7 3 * *"    # dia 3 de cada mes, 04:00 hora argentina
+  workflow_dispatch:
+    inputs:
+      tarea:
+        description: Que correr
+        type: choice
+        default: semanal
+        options: [semanal, feriados, onc]
+
+permissions:
+  contents: write
+
+jobs:
+  semanal:
+    if: github.event.schedule == '0 13 * * 1' || inputs.tarea == 'semanal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Pruebas
+        run: python -m pytest -q
+      - name: Frescura del sitio publicado
+        if: ${{ !cancelled() }}
+        run: |
+          curl -fsS --retry 3 --max-time 60 https://integridad.ecosistematransparencia.com.ar/api/frescura -o frescura.json
+          python - <<'EOF'
+          import json, sys
+          d = json.load(open("frescura.json", encoding="utf-8"))
+          for x in d["datos"]:
+              print(x["estado"], "|", x["dato"], "|", x.get("periodo"), "| ultima carga", x.get("ultima_carga"))
+          r = d["resumen"]
+          if r["atrasado_tecnico"]:
+              sys.exit("::error::hay datos sin recargar dentro del plazo")
+          if r["atrasado_contenido"]:
+              print("::warning::la fuente no publico datos nuevos dentro del plazo")
+          EOF
+
+  feriados:
+    if: github.event.schedule == '0 7 3 * *' || inputs.tarea == 'feriados'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: registro-diario   # los dos escriben en main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Actualizar feriados
+        run: python -m tareas.actualizar_feriados
+      - name: Commitear si hubo cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/referencia/feriados_nacionales.csv
+          if git diff --cached --quiet; then
+            echo "sin cambios"
+            exit 0
+          fi
+          git commit -m "datos: feriados $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+  recarga_onc:
+    if: github.event.schedule == '0 7 3 * *' || inputs.tarea == 'onc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Comprobar el secreto
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Falta el secreto DATABASE_URL: sin el no se recargan los datos de COMPR.AR"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Descargar, calcular y publicar
+        run: python -m tareas.publicar_onc --forzar-descarga
