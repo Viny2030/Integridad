@@ -1,6 +1,9 @@
 # Tareas periodicas de Integridad. Lo diario esta en registro_diario.yml.
 #
-#   semanal  (lunes)        pruebas y control de la frescura del sitio publicado
+#   semanal  (lunes)        pruebas
+#
+# La frescura del sitio publicado ya la controla cada dia la alarma central
+# (Mapa_Transparencia, workflow frescura.yml).
 #   mensual  (dia 3)        recarga COMPR.AR en la base del sitio y actualiza feriados
 #
 # La ONC publica cada seis meses: con la recarga mensual los datos nuevos entran
@@ -41,21 +44,6 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Pruebas
         run: python -m pytest -q
-      - name: Frescura del sitio publicado
-        if: ${{ !cancelled() }}
-        run: |
-          curl -fsS --retry 3 --max-time 60 https://integridad.ecosistematransparencia.com.ar/api/frescura -o frescura.json
-          python - <<'EOF'
-          import json, sys
-          d = json.load(open("frescura.json", encoding="utf-8"))
-          for x in d["datos"]:
-              print(x["estado"], "|", x["dato"], "|", x.get("periodo"), "| ultima carga", x.get("ultima_carga"))
-          r = d["resumen"]
-          if r["atrasado_tecnico"]:
-              sys.exit("::error::hay datos sin recargar dentro del plazo")
-          if r["atrasado_contenido"]:
-              print("::warning::la fuente no publico datos nuevos dentro del plazo")
-          EOF
 
   feriados:
     if: github.event.schedule == '0 7 3 * *' || inputs.tarea == 'feriados'
