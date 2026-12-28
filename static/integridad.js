@@ -750,6 +750,9 @@ document.addEventListener("DOMContentLoaded", () => {
     b.addEventListener("click", () => cambiarIdioma(b.dataset.idioma)));
   let idioma = null;
   try { idioma = localStorage.getItem("integridad.idioma_manual"); } catch (_) { /* modo privado */ }
+  // el ?lang= de la direccion manda sobre lo guardado y sobre el idioma del navegador
+  const pedido = new URLSearchParams(location.search).get("lang");
+  if (pedido === "es" || pedido === "en") idioma = pedido;
   cambiarIdioma(idioma || ((navigator.language || "es").startsWith("es") ? "es" : "en"));
   window.addEventListener("hashchange", () => mostrar(location.hash.slice(1)));
   mostrar(location.hash.slice(1) || "resumen");
