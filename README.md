@@ -19,7 +19,7 @@ El sitio esta publicado en <https://integridad.ecosistematransparencia.com.ar>
 (Railway + PostgreSQL) y desde el 27/12/2026 figura en el Mapa como la plataforma
 numero 12 del ecosistema, con pestaña propia. Los datos se recargan solos el dia 3 de
 cada mes (`.github/workflows/actualizacion_periodica.yml`, que tambien
-actualiza los feriados y cada lunes corre las pruebas y controla la frescura).
+actualiza los feriados y cada lunes corre las pruebas).
 Para recargar fuera de fecha: pestaña Actions > Actualizacion periodica >
 Run workflow > `onc`. Requiere el secreto `DATABASE_URL`.
 
