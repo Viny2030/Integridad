@@ -3,7 +3,7 @@ tareas/publicar_onc.py
 Calcula los indicadores de COMPR.AR (indicadores/onc_integridad.py) y los
 guarda en la base de DATABASE_URL (almacen/onc.py), para que el sitio solo
 lea. Correrlo cuando la ONC publique datos nuevos (actualiza cada seis
-meses). Se corre a mano: todavia no hay una GitHub Action que lo programe.
+meses). La corre cada mes .github/workflows/actualizacion_periodica.yml.
 
     DATABASE_URL=postgresql://... python -m tareas.publicar_onc
     DATABASE_URL=sqlite:///data/procesado/integridad.db python -m tareas.publicar_onc

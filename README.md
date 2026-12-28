@@ -17,9 +17,11 @@ queden desactualizados.
 
 El sitio esta publicado en <https://integridad.ecosistematransparencia.com.ar>
 (Railway + PostgreSQL) y desde el 27/12/2026 figura en el Mapa como la plataforma
-numero 12 del ecosistema, con pestaña propia. Para recargar los datos cuando la
-ONC los actualice, desplegar una vez con el comando de arranque
-`python -m tareas.publicar_onc; gunicorn ...` y despues dejar solo `gunicorn`.
+numero 12 del ecosistema, con pestaña propia. Los datos se recargan solos el dia 3 de
+cada mes (`.github/workflows/actualizacion_periodica.yml`, que tambien
+actualiza los feriados y cada lunes corre las pruebas y controla la frescura).
+Para recargar fuera de fecha: pestaña Actions > Actualizacion periodica >
+Run workflow > `onc`. Requiere el secreto `DATABASE_URL`.
 
 ## Sitio
 `/` sirve una sola pagina (`templates/index.html`, `static/integridad.css`,
